@@ -1,0 +1,2668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyze - AI Art Detector</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --text: #1f2937;
+            --text-light: #6b7280;
+            --text-lighter: #9ca3af;
+            --bg: #ffffff;
+            --bg-secondary: #f9fafb;
+            --border: #e5e7eb;
+            --success: #059669;
+            --danger: #dc2626;
+            --warning-text: #dc2626;
+        }
+        
+        [data-theme="dark"] {
+            --primary: #3b82f6;
+            --text: #f9fafb;
+            --text-light: #d1d5db;
+            --text-lighter: #9ca3af;
+            --bg: #111827;
+            --bg-secondary: #1f2937;
+            --border: #374151;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning-text: #fca5a5;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            line-height: 1.6;
+            color: var(--text);
+            background: var(--bg);
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Header */
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 100;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        nav {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        nav a {
+            color: var(--text-light);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            font-size: 0.9375rem;
+            transition: all 0.2s;
+        }
+
+        nav a:hover {
+            background: var(--bg-secondary);
+            color: var(--text);
+        }
+
+        nav a.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Main Content */
+        main {
+            padding: 3rem 0;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-description {
+            color: var(--text-light);
+            margin-bottom: 3rem;
+        }
+
+        /* Upload Section */
+        .upload-section {
+            background: var(--bg-secondary);
+            border: 2px dashed var(--border);
+            border-radius: 0.75rem;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 3rem;
+        }
+
+        .upload-section:hover {
+            border-color: var(--primary);
+            background: var(--bg-secondary);
+        }
+
+        .upload-section.dragover {
+            border-color: var(--primary);
+            background: var(--bg-secondary);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.6;
+        }
+
+        .upload-section h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-section p {
+            color: var(--text-light);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 1rem;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-secondary);
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Results */
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .result-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 1.125rem;
+        }
+
+        .result-badge.ai {
+            background: #fee2e2;
+            color: var(--danger);
+        }
+
+        .result-badge.human {
+            background: #d1fae5;
+            color: var(--success);
+        }
+
+        .confidence-info {
+            text-align: center;
+        }
+
+        .confidence-label {
+            font-size: 0.875rem;
+            color: var(--text-light);
+            margin-bottom: 1rem;
+        }
+
+        /* Confidence Gauge */
+        .confidence-gauge {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            margin: 0 auto;
+        }
+
+        .gauge-circle {
+            transform: rotate(-90deg);
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: var(--border);
+            stroke-width: 10;
+        }
+
+        .gauge-progress {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 10;
+            stroke-linecap: round;
+            stroke-dasharray: 377;
+            stroke-dashoffset: 377;
+            transition: stroke-dashoffset 1.5s ease-out, stroke 1s ease-out;
+        }
+
+        .gauge-progress.high {
+            stroke: #059669;
+        }
+
+        .gauge-progress.medium {
+            stroke: #f59e0b;
+        }
+
+        .gauge-progress.low {
+            stroke: #dc2626;
+        }
+
+        .gauge-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .gauge-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+            line-height: 1;
+        }
+
+        .gauge-suffix {
+            font-size: 1.25rem;
+            color: var(--text-light);
+        }
+
+        .gauge-label {
+            font-size: 0.75rem;
+            color: var(--text-lighter);
+            margin-top: 0.25rem;
+        }
+
+        /* Image Comparison */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .image-box {
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            overflow: hidden;
+            background: var(--bg);
+            transition: all 0.3s ease;
+        }
+
+        .image-box img {
+            width: 100%;
+            height: 400px;
+            object-fit: contain;
+            display: block;
+            background: var(--bg-secondary);
+        }
+
+        .image-label {
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* Details */
+        .details-section {
+            margin-bottom: 2rem;
+        }
+
+        .details-section h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .details-grid {
+            display: grid;
+            gap: 0.5rem;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 0.5rem;
+        }
+
+        .detail-label {
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-weight: 600;
+        }
+
+        /* Image Quality Indicator */
+        .quality-indicator {
+            background: var(--bg-secondary);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .quality-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .quality-icon {
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .quality-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text);
+        }
+
+        .quality-rating {
+            font-size: 0.875rem;
+            color: var(--text-light);
+        }
+
+        .quality-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .quality-metric {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .metric-label {
+            font-size: 0.8125rem;
+            color: var(--text-light);
+        }
+
+        .metric-value {
+            font-size: 0.9375rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .quality-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .quality-badge.excellent {
+            background: rgba(5, 150, 105, 0.1);
+            color: #059669;
+        }
+
+        .quality-badge.good {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .quality-badge.moderate {
+            background: rgba(245, 158, 11, 0.1);
+            color: #f59e0b;
+        }
+
+        .quality-badge.low, .quality-badge.poor {
+            background: rgba(220, 38, 38, 0.1);
+            color: #dc2626;
+        }
+
+        .quality-warnings {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .quality-warning {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            background: rgba(245, 158, 11, 0.1);
+            border-left: 3px solid #f59e0b;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            color: var(--text);
+        }
+
+        .quality-warning-icon {
+            color: #f59e0b;
+            flex-shrink: 0;
+            margin-top: 0.125rem;
+        }
+
+        /* Tooltips & Help Icons */
+        .info-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            margin-left: 0.375rem;
+            cursor: help;
+            position: relative;
+            vertical-align: middle;
+        }
+
+        .info-icon:hover {
+            background: var(--text);
+        }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 280px;
+            background-color: var(--text);
+            color: var(--bg);
+            text-align: left;
+            border-radius: 6px;
+            padding: 0.75rem;
+            position: absolute;
+            z-index: 1000;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -140px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.8125rem;
+            line-height: 1.5;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        .tooltip .tooltiptext::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: var(--text) transparent transparent transparent;
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* Feedback Cards */
+        .feedback-card {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            margin-top: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .feedback-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .feedback-content {
+            color: var(--text-light);
+            font-size: 0.9375rem;
+            line-height: 1.6;
+        }
+
+        .feedback-content ul {
+            margin: 0.5rem 0;
+            padding-left: 1.5rem;
+        }
+
+        .feedback-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .confidence-explanation {
+            background: var(--bg-secondary);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-top: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .confidence-bar {
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 0.75rem 0;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            transition: width 1s ease-out;
+            border-radius: 4px;
+        }
+
+        .confidence-fill.high {
+            background: linear-gradient(90deg, #059669, #10b981);
+        }
+
+        .confidence-fill.medium {
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+        }
+
+        .confidence-fill.low {
+            background: linear-gradient(90deg, #dc2626, #ef4444);
+        }
+
+        /* Alert */
+        .alert {
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            display: none;
+            transition: all 0.3s ease;
+        }
+
+        .alert.active {
+            display: block;
+        }
+
+        .alert-error {
+            background: var(--bg-secondary);
+            color: var(--danger);
+            border-left: 4px solid var(--danger);
+        }
+
+        /* History Section */
+        .history-section {
+            margin-top: 3rem;
+            padding-top: 3rem;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: var(--bg);
+            padding: 2rem;
+            border-radius: 0.75rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            animation: slideUp 0.3s ease;
+            transition: background-color 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-light);
+            cursor: pointer;
+            padding: 0;
+            width: 2rem;
+            height: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.375rem;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: var(--bg-secondary);
+            color: var(--text);
+        }
+
+        .modal-body {
+            color: var(--text);
+        }
+
+        .exif-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .exif-table tr {
+            border-bottom: 1px solid var(--border);
+        }
+
+        .exif-table tr:last-child {
+            border-bottom: none;
+        }
+
+        .exif-table td {
+            padding: 0.75rem 0;
+        }
+
+        .exif-table td:first-child {
+            font-weight: 500;
+            color: var(--text-light);
+            width: 40%;
+        }
+
+        /* Advanced EXIF Display */
+        .exif-category {
+            margin-bottom: 1.5rem;
+        }
+
+        .exif-category-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1rem;
+            background: var(--bg-secondary);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+            margin-bottom: 0.5rem;
+        }
+
+        .exif-category-header:hover {
+            background: var(--bg);
+            border-color: var(--primary);
+        }
+
+        .exif-category-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9375rem;
+        }
+
+        .exif-category-count {
+            background: var(--primary);
+            color: white;
+            padding: 0.125rem 0.5rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+        }
+
+        .exif-category-content {
+            display: none;
+            background: var(--bg-secondary);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            animation: slideDown 0.3s ease;
+        }
+
+        .exif-category-content.active {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .exif-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.625rem 0;
+            border-bottom: 1px solid var(--border);
+            gap: 1rem;
+        }
+
+        .exif-item:last-child {
+            border-bottom: none;
+        }
+
+        .exif-key {
+            font-weight: 500;
+            color: var(--text-light);
+            font-size: 0.875rem;
+            min-width: 140px;
+            flex-shrink: 0;
+        }
+
+        .exif-value {
+            color: var(--text);
+            font-size: 0.875rem;
+            word-break: break-word;
+            text-align: right;
+            font-family: inherit;
+        }
+
+        .exif-copy-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+            transition: all 0.2s;
+            margin-top: 1rem;
+        }
+
+        .exif-copy-btn:hover {
+            opacity: 0.9;
+        }
+
+        .exif-search {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+            background: var(--bg);
+            color: var(--text);
+            transition: all 0.2s;
+        }
+
+        .exif-search:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .exif-empty {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-light);
+        }
+
+        .expand-all-btn {
+            background: var(--bg-secondary);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+
+        .expand-all-btn:hover {
+            background: var(--bg);
+        }
+
+
+        .exif-table td:last-child {
+            color: var(--text);
+            word-break: break-word;
+        }
+
+        .exif-clickable {
+            color: var(--primary);
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .exif-clickable:hover {
+            opacity: 0.7;
+        }
+
+        /* Drag & Drop Overlay */
+        .drag-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(37, 99, 235, 0.95);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+            animation: fadeIn 0.2s ease;
+        }
+
+        .drag-overlay.active {
+            display: flex;
+        }
+
+        .drag-overlay-content {
+            text-align: center;
+            color: white;
+            animation: scaleIn 0.3s ease;
+        }
+
+        .drag-overlay-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            animation: bounce 1s ease-in-out infinite;
+        }
+
+        .drag-overlay-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .drag-overlay-subtext {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        /* History Section */
+        .history-section {
+            border-top: 1px solid var(--border);
+        }
+
+        .history-section h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .history-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .history-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .history-search {
+            flex: 1;
+            min-width: 200px;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            background: var(--bg);
+            color: var(--text);
+            font-family: inherit;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: 0.75rem center;
+            background-size: 1.25rem;
+        }
+
+        .history-filter, .history-sort {
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            background: var(--bg);
+            color: var(--text);
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .export-btn {
+            padding: 0.75rem 1.25rem;
+            border: 1px solid var(--primary);
+            border-radius: 0.5rem;
+            background: transparent;
+            color: var(--primary);
+            font-family: inherit;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .export-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .history-card {
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            overflow: hidden;
+            background: var(--bg);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .history-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .history-image {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            background: var(--bg-secondary);
+        }
+
+        .history-content {
+            padding: 1rem;
+        }
+
+        .history-badge {
+            display: inline-block;
+            padding: 0.25rem 0.625rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            font-size: 0.8125rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .history-badge.ai {
+            background: #fee2e2;
+            color: var(--danger);
+        }
+
+        .history-badge.human {
+            background: #d1fae5;
+            color: var(--success);
+        }
+
+        .history-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8125rem;
+            color: var(--text-light);
+            margin-top: 0.5rem;
+        }
+
+        .history-date {
+            font-size: 0.75rem;
+        }
+
+        .clear-history-btn {
+            background: transparent;
+            color: var(--text-light);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+
+        .clear-history-btn:hover {
+            background: var(--bg-secondary);
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+
+        .history-export-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .history-export-btn:hover {
+            opacity: 0.9;
+        }
+
+        .history-action-btn {
+            background: transparent;
+            color: var(--text-light);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .history-action-btn:hover {
+            background: var(--bg-secondary);
+            color: var(--text);
+            border-color: var(--primary);
+        }
+
+        .empty-history {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .empty-history svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        /* Disclaimer */
+        .disclaimer {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-left: 4px solid #f59e0b;
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .disclaimer-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .disclaimer-icon {
+            font-size: 1.5rem;
+        }
+
+        .disclaimer-title {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .disclaimer-content {
+            color: var(--text-light);
+            font-size: 0.9375rem;
+            line-height: 1.6;
+        }
+
+        .disclaimer-content strong {
+            color: var(--text);
+        }
+
+        .disclaimer-list {
+            margin-top: 0.5rem;
+            padding-left: 1.5rem;
+        }
+
+        .disclaimer-list li {
+            margin-bottom: 0.25rem;
+        }
+        
+        .disclaimer-content strong.warning-text {
+            color: var(--warning-text);
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
+
+            .page-title {
+                font-size: 1.5rem;
+            }
+
+            .upload-section {
+                padding: 2rem 1rem;
+            }
+
+            .result-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1.5rem;
+            }
+
+            .confidence-info {
+                align-self: center;
+            }
+
+            .confidence-gauge {
+                width: 120px;
+                height: 120px;
+            }
+
+            .gauge-value {
+                font-size: 1.75rem;
+            }
+        }
+        
+        /* Dark Mode Toggle */
+        .theme-toggle {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            transition: all 0.3s ease;
+        }
+        
+        .theme-toggle:hover {
+            background: var(--border);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1>AI Art Detector</h1>
+                    <nav>
+                        <a href="/">Home</a>
+                        <a href="/analyze" class="active">Analyze</a>
+                        <a href="/batch">Batch Analysis</a>
+                    </nav>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle" onclick="toggleTheme()" id="theme-toggle" title="Toggle dark mode">
+                        🌙
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <h2 class="page-title">Analyze Image</h2>
+            <p class="page-description">Upload an image to detect if it was created by AI</p>
+
+            <!-- Disclaimer -->
+            <div class="disclaimer">
+                <div class="disclaimer-header">
+                    <div class="disclaimer-icon">⚠️</div>
+                    <div class="disclaimer-title">Important: Best for Artwork Only</div>
+                </div>
+                <div class="disclaimer-content">
+                    <p><strong class="warning-text">This system is optimized for digital artwork and illustrations.</strong> Detection accuracy may be significantly lower for:</p>
+                    <ul class="disclaimer-list">
+                        <li>Photography and real-world images</li>
+                        <li>Portrait photos and selfies</li>
+                        <li>Low-quality or compressed images</li>
+                        <li>Screenshots and graphic designs</li>
+                        <li>Scanned documents or text-heavy images</li>
+                    </ul>
+                    <p style="margin-top: 0.75rem;">For best results, use this tool specifically for analyzing digital art, paintings, and illustrations.</p>
+                </div>
+            </div>
+
+            <div class="alert alert-error" id="error-message"></div>
+
+            <div class="upload-section" id="upload-area">
+                <div class="upload-icon">📁</div>
+                <h3>Drop your image here</h3>
+                <p>or click to browse (JPG, PNG, JPEG)</p>
+                <input type="file" id="file-input" class="file-input" accept="image/jpeg,image/png,image/jpg">
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing image...</p>
+            </div>
+
+            <div class="results" id="results">
+                <div class="result-header">
+                    <div class="result-badge" id="prediction-badge"></div>
+                    <div class="confidence-info">
+                        <div class="confidence-label">Confidence Score</div>
+                        <div class="confidence-gauge">
+                            <svg class="gauge-circle" viewBox="0 0 140 140">
+                                <circle class="gauge-bg" cx="70" cy="70" r="60"></circle>
+                                <circle class="gauge-progress" id="gauge-progress" cx="70" cy="70" r="60"></circle>
+                            </svg>
+                            <div class="gauge-text">
+                                <div class="gauge-value">
+                                    <span id="confidence-value">0</span><span class="gauge-suffix">%</span>
+                                </div>
+                                <div class="gauge-label">Confidence</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Export Button -->
+                <div style="text-align: center; margin: 1.5rem 0;">
+                    <button class="btn btn-primary" id="export-pdf-btn" onclick="exportToPDF()">
+                        📄 Export to PDF
+                    </button>
+                </div>
+
+                <div class="image-grid" id="image-comparison"></div>
+
+                <!-- Image Quality Indicator -->
+                <div id="quality-indicator-container"></div>
+
+                <div class="details-section">
+                    <h3>Analysis Details</h3>
+                    <div class="details-grid" id="details-grid"></div>
+                </div>
+            </div>
+
+            <!-- Analysis History Section -->
+            <div class="history-section" id="history-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3 style="margin: 0;">Analysis History</h3>
+                    <div style="display: flex; gap: 0.75rem;">
+                        <button class="history-action-btn" onclick="exportHistory()">📥 Export</button>
+                        <button class="history-action-btn" onclick="clearHistory()">🗑️ Clear All</button>
+                    </div>
+                </div>
+                
+                <!-- Statistics Dashboard -->
+                <div id="history-stats" style="display: none; margin-bottom: 1.5rem;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                        <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 0.5rem; border: 1px solid var(--border);">
+                            <div style="font-size: 0.875rem; color: var(--text-light); margin-bottom: 0.25rem;">Total Analyzed</div>
+                            <div id="stat-total" style="font-size: 1.5rem; font-weight: 700; color: var(--text);">0</div>
+                        </div>
+                        <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 0.5rem; border: 1px solid var(--border);">
+                            <div style="font-size: 0.875rem; color: var(--text-light); margin-bottom: 0.25rem;">AI Generated</div>
+                            <div id="stat-ai" style="font-size: 1.5rem; font-weight: 700; color: #dc2626;">0</div>
+                        </div>
+                        <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 0.5rem; border: 1px solid var(--border);">
+                            <div style="font-size: 0.875rem; color: var(--text-light); margin-bottom: 0.25rem;">NOT AI</div>
+                            <div id="stat-human" style="font-size: 1.5rem; font-weight: 700; color: #059669;">0</div>
+                        </div>
+                        <div style="background: var(--bg-secondary); padding: 1rem; border-radius: 0.5rem; border: 1px solid var(--border);">
+                            <div style="font-size: 0.875rem; color: var(--text-light); margin-bottom: 0.25rem;">Avg. Confidence</div>
+                            <div id="stat-confidence" style="font-size: 1.5rem; font-weight: 700; color: var(--text);">-</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Search and Filters -->
+                <div id="history-controls" style="display: none; margin-bottom: 1.5rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                    <input type="text" id="history-search" placeholder="🔍 Search by filename..." style="flex: 1; min-width: 200px; padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--bg); color: var(--text);" oninput="filterHistory()">
+                    
+                    <select id="history-filter" style="padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--bg); color: var(--text); cursor: pointer;" onchange="filterHistory()">
+                        <option value="all">All Results</option>
+                        <option value="ai">AI Only</option>
+                        <option value="human">Human Only</option>
+                        <option value="high">High Confidence</option>
+                        <option value="low">Low Confidence</option>
+                    </select>
+                    
+                    <select id="history-sort" style="padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--bg); color: var(--text); cursor: pointer;" onchange="sortHistory()">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="confidence-high">Highest Confidence</option>
+                        <option value="confidence-low">Lowest Confidence</option>
+                        <option value="filename">Filename A-Z</option>
+                    </select>
+                </div>
+                
+                <div class="history-grid" id="history-grid">
+                    <div class="empty-history">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <p>No analysis history yet. Upload an image to get started!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Dark mode functionality
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            const toggleBtn = document.getElementById('theme-toggle');
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            
+            // Update icon
+            toggleBtn.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+        }
+        
+        // Load saved theme on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            const toggleBtn = document.getElementById('theme-toggle');
+            
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                toggleBtn.textContent = '☀️';
+            }
+        });
+        
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const errorMessage = document.getElementById('error-message');
+        
+        // Store current analysis data for PDF export
+        let currentAnalysisData = null;
+        let dragCounter = 0;
+        let dragOverlay;
+
+        // Load history on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHistory();
+            
+            // Initialize drag overlay after DOM is loaded
+            dragOverlay = document.getElementById('drag-overlay');
+            
+            // Global drag and drop functionality
+            document.addEventListener('dragenter', (e) => {
+                e.preventDefault();
+                dragCounter++;
+                if (dragCounter === 1 && dragOverlay) {
+                    dragOverlay.classList.add('active');
+                }
+            });
+
+            document.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                dragCounter--;
+                if (dragCounter === 0 && dragOverlay) {
+                    dragOverlay.classList.remove('active');
+                }
+            });
+
+            document.addEventListener('dragover', (e) => {
+                e.preventDefault();
+            });
+
+            document.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dragCounter = 0;
+                if (dragOverlay) {
+                    dragOverlay.classList.remove('active');
+                }
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFile(files[0]);
+                }
+            });
+        });
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFileSelect);
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (!file) return;
+            
+            // Validate file type
+            const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
+            if (!validTypes.includes(file.type)) {
+                showError('Invalid file type. Please upload a JPEG or PNG image.');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+
+            errorMessage.classList.remove('active');
+            results.classList.remove('active');
+            loading.classList.add('active');
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.classList.remove('active');
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                displayResults(data);
+                saveToHistory(data);
+            })
+            .catch(error => {
+                loading.classList.remove('active');
+                showError('An error occurred while analyzing the image');
+                console.error('Error:', error);
+            });
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            handleFile(file);
+        }
+
+        function displayResults(data) {
+            results.classList.add('active');
+            
+            // Store data for PDF export
+            currentAnalysisData = data;
+
+            const badge = document.getElementById('prediction-badge');
+            badge.textContent = data.prediction;
+            badge.className = 'result-badge ' + (data.prediction.toLowerCase().includes('ai') ? 'ai' : 'human');
+
+            // Animate confidence gauge
+            updateConfidenceGauge(data.confidence);
+
+            // Use correct property names from backend
+            const imagePath = data.original_image || data.file_path;
+            const heatmapPath = data.heatmap_image || data.heatmap_path;
+
+            const imageGrid = document.getElementById('image-comparison');
+            let imageHTML = '';
+            
+            if (imagePath) {
+                imageHTML += `
+                    <div class="image-box">
+                        <img src="${imagePath}" alt="Original" onerror="console.error('Failed to load image:', this.src)">
+                        <div class="image-label">Original Image</div>
+                    </div>
+                `;
+            }
+            
+            if (heatmapPath && data.heatmap_available) {
+                imageHTML += `
+                    <div class="image-box">
+                        <img src="${heatmapPath}" alt="Heatmap" onerror="console.error('Failed to load heatmap:', this.src)">
+                        <div class="image-label">Detection Heatmap</div>
+                    </div>
+                `;
+            }
+            
+            imageGrid.innerHTML = imageHTML;
+
+            // Display quality indicator
+            console.log('Quality data:', data.quality);
+            displayQualityIndicator(data.quality);
+
+            const detailsGrid = document.getElementById('details-grid');
+            let detailsHTML = `
+                <div class="detail-row">
+                    <span class="detail-label">
+                        Prediction
+                        <span class="tooltip">
+                            <span class="info-icon">i</span>
+                            <span class="tooltiptext">The classification result from our AI detection system</span>
+                        </span>
+                    </span>
+                    <span class="detail-value">${data.prediction}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">
+                        Confidence
+                        <span class="tooltip">
+                            <span class="info-icon">i</span>
+                            <span class="tooltiptext">How certain the model is about this prediction. Higher is more certain (0-100%)</span>
+                        </span>
+                    </span>
+                    <span class="detail-value">${data.confidence ? data.confidence + '%' : 'Definitive'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">
+                        Detection Method
+                        <span class="tooltip">
+                            <span class="info-icon">i</span>
+                            <span class="tooltiptext">How the classification was determined: Neural Network (AI model) or Metadata (file information)</span>
+                        </span>
+                    </span>
+                    <span class="detail-value">${formatValue(data.detection_method)}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Processing Time</span>
+                    <span class="detail-value">${formatValue(data.processing_time)}</span>
+                </div>
+            `;
+
+            if (data.metadata) {
+                Object.entries(data.metadata).forEach(([key, value]) => {
+                    // Skip certain fields that shouldn't be displayed in the main list
+                    if (key === 'definitive_ai' || key === 'definitive_human' || key === 'exif_full') {
+                        return;
+                    }
+                    
+                    // Skip empty arrays
+                    if (Array.isArray(value) && value.length === 0) {
+                        return;
+                    }
+                    
+                    // Skip large objects (like exif_full)
+                    if (typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length > 10) {
+                        return;
+                    }
+                    
+                    let displayValue = formatValue(value);
+                    
+                    // Make "Yes" clickable for Has EXIF field
+                    if (key === 'has_exif' && value === true) {
+                        displayValue = `<span class="exif-clickable" onclick="showExifModal(currentAnalysisData.metadata)">Yes</span>`;
+                    }
+                    
+                    detailsHTML += `
+                        <div class="detail-row">
+                            <span class="detail-label">${formatLabel(key)}</span>
+                            <span class="detail-value">${displayValue}</span>
+                        </div>
+                    `;
+                });
+            }
+
+            detailsGrid.innerHTML = detailsHTML;
+            
+            // Display helpful feedback
+            displayFeedback(data);
+        }
+
+        function displayFeedback(data) {
+            // Create feedback container if it doesn't exist
+            let feedbackContainer = document.getElementById('feedback-container');
+            if (!feedbackContainer) {
+                feedbackContainer = document.createElement('div');
+                feedbackContainer.id = 'feedback-container';
+                const detailsSection = document.querySelector('.details-section');
+                detailsSection.appendChild(feedbackContainer);
+            }
+
+            let feedbackHTML = '';
+
+            // Confidence Explanation
+            if (data.confidence !== null && data.confidence !== undefined) {
+                const confidence = parseFloat(data.confidence);
+                const isAI = data.is_ai_generated;
+                let confidenceLevel = data.confidence_level || 'medium';
+                
+                let explanation = '';
+                let tips = [];
+
+                if (confidenceLevel === 'high') {
+                    explanation = 'The model is very confident in this prediction. The image exhibits strong characteristics typical of ' + (isAI ? 'AI-generated' : 'NOT AI') + ' content.';
+                    if (isAI) {
+                        tips.push('Common AI patterns detected in image structure');
+                        tips.push('Pixel-level analysis shows AI generation signatures');
+                    } else {
+                        tips.push('Natural characteristics consistent with human creation');
+                        tips.push('Image properties align with traditional art/photography');
+                    }
+                } else if (confidenceLevel === 'medium') {
+                    explanation = 'The model has moderate confidence. The image contains a mix of characteristics that make classification less certain.';
+                    tips.push('Consider using additional verification methods');
+                    tips.push('Check the metadata for definitive indicators');
+                    if (data.quality && (data.quality.overall_rating === 'poor' || data.quality.overall_rating === 'moderate')) {
+                        tips.push('⚠️ Image quality may be affecting detection accuracy');
+                    }
+                } else {
+                    explanation = 'The model has low confidence. The image is difficult to classify with certainty.';
+                    tips.push('⚠️ Use results with caution - manual verification recommended');
+                    tips.push('Image may have mixed characteristics or unusual properties');
+                    tips.push('Consider uploading a higher quality version if available');
+                }
+
+                feedbackHTML += `
+                    <div class="feedback-card">
+                        <div class="feedback-title">
+                            <span>💡</span>
+                            Understanding Your Results
+                        </div>
+                        <div class="feedback-content">
+                            <p><strong>Confidence: ${confidence.toFixed(1)}%</strong></p>
+                            <div class="confidence-bar">
+                                <div class="confidence-fill ${confidenceLevel}" style="width: ${confidence}%"></div>
+                            </div>
+                            <p>${explanation}</p>
+                            ${tips.length > 0 ? '<ul>' + tips.map(tip => `<li>${tip}</li>`).join('') + '</ul>' : ''}
+                        </div>
+                    </div>
+                `;
+            } else if (data.detection_method === 'metadata') {
+                feedbackHTML += `
+                    <div class="feedback-card">
+                        <div class="feedback-title">
+                            <span>✓</span>
+                            Definitive Detection
+                        </div>
+                        <div class="feedback-content">
+                            <p><strong>No confidence score needed</strong> - Detection is based on definitive metadata evidence.</p>
+                            <ul>
+                                <li>The image file contains embedded metadata that provides conclusive proof</li>
+                                <li>This is more reliable than AI model predictions</li>
+                                <li>${data.is_ai_generated ? 'AI generation software signatures were found in the file' : 'Camera information indicates this is a genuine photograph'}</li>
+                            </ul>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Tips for better results
+            if (data.quality) {
+                if (data.quality.warnings && data.quality.warnings.length > 0) {
+                    feedbackHTML += `
+                        <div class="feedback-card" style="border-left-color: #f59e0b;">
+                            <div class="feedback-title">
+                                <span>📸</span>
+                                Tips for Better Results
+                            </div>
+                            <div class="feedback-content">
+                                <p>For more accurate detection, consider:</p>
+                                <ul>
+                                    <li>Use images with at least 2MP resolution (1920×1080 or higher)</li>
+                                    <li>Upload in PNG format or high-quality JPEG (minimal compression)</li>
+                                    <li>Avoid screenshots or heavily compressed images</li>
+                                    <li>Use the original file if possible, not resized versions</li>
+                                </ul>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            feedbackContainer.innerHTML = feedbackHTML;
+        }
+
+        function displayQualityIndicator(quality) {
+            const container = document.getElementById('quality-indicator-container');
+            
+            console.log('displayQualityIndicator called with:', quality);
+            console.log('Container found:', container);
+            
+            if (!quality || quality.overall_rating === 'unknown') {
+                console.log('No quality data or unknown rating');
+                container.innerHTML = '';
+                return;
+            }
+
+            let qualityHTML = `
+                <div class="quality-indicator">
+                    <div class="quality-header">
+                        <span class="quality-icon">${quality.quality_icon || '📊'}</span>
+                        <div style="flex: 1;">
+                            <div class="quality-title">Image Quality Assessment</div>
+                            <div class="quality-rating">
+                                <span class="quality-badge ${quality.overall_rating}">${quality.overall_text}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="quality-metrics">
+                        <div class="quality-metric">
+                            <span class="metric-label">Resolution</span>
+                            <span class="metric-value">${quality.width} × ${quality.height}</span>
+                            <span class="quality-badge ${quality.resolution_rating}">${quality.resolution_text}</span>
+                        </div>
+                        <div class="quality-metric">
+                            <span class="metric-label">Megapixels</span>
+                            <span class="metric-value">${quality.megapixels} MP</span>
+                        </div>
+                        <div class="quality-metric">
+                            <span class="metric-label">File Size</span>
+                            <span class="metric-value">${quality.file_size_mb} MB</span>
+                        </div>
+                        <div class="quality-metric">
+                            <span class="metric-label">Compression</span>
+                            <span class="metric-value">${quality.format || 'Unknown'}</span>
+                            <span class="quality-badge ${quality.compression_rating}">${quality.compression_text}</span>
+                        </div>
+                    </div>
+            `;
+
+            if (quality.warnings && quality.warnings.length > 0) {
+                qualityHTML += `
+                    <div class="quality-warnings">
+                        ${quality.warnings.map(warning => `
+                            <div class="quality-warning">
+                                <span class="quality-warning-icon">⚠️</span>
+                                <span>${warning}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            qualityHTML += `</div>`;
+            container.innerHTML = qualityHTML;
+        }
+
+        function formatLabel(key) {
+            return key.split('_').map(word => 
+                word.charAt(0).toUpperCase() + word.slice(1)
+            ).join(' ');
+        }
+
+        function formatValue(value) {
+            if (value === null || value === undefined || value === 'N/A' || value === '') {
+                return 'Not Found';
+            }
+            if (value === true) {
+                return 'Yes';
+            }
+            if (value === false) {
+                return 'No';
+            }
+            // Handle objects (like camera_info)
+            if (typeof value === 'object' && value !== null) {
+                // If it's an array
+                if (Array.isArray(value)) {
+                    return value.length > 0 ? value.join(', ') : 'Not Found';
+                }
+                // If it's an object (like camera_info)
+                const entries = Object.entries(value);
+                if (entries.length === 0) {
+                    return 'Not Found';
+                }
+                // Format as "Make: Canon, Model: EOS 5D"
+                return entries.map(([k, v]) => `${k}: ${v}`).join(', ');
+            }
+            return value;
+        }
+
+        function updateConfidenceGauge(confidence) {
+            const valueElement = document.getElementById('confidence-value');
+            const progressCircle = document.getElementById('gauge-progress');
+            
+            // Parse confidence value
+            const confidenceNum = parseFloat(confidence) || 0;
+            
+            // Animate the number
+            let currentValue = 0;
+            const duration = 1500; // 1.5 seconds
+            const increment = confidenceNum / (duration / 16); // 60fps
+            
+            const numberAnimation = setInterval(() => {
+                currentValue += increment;
+                if (currentValue >= confidenceNum) {
+                    currentValue = confidenceNum;
+                    clearInterval(numberAnimation);
+                }
+                valueElement.textContent = Math.round(currentValue);
+            }, 16);
+            
+            // Calculate circle progress (377 is the circumference of r=60 circle)
+            const circumference = 377;
+            const offset = circumference - (confidenceNum / 100 * circumference);
+            
+            // Apply color based on confidence level
+            progressCircle.classList.remove('high', 'medium', 'low');
+            if (confidenceNum >= 80) {
+                progressCircle.classList.add('high');
+            } else if (confidenceNum >= 50) {
+                progressCircle.classList.add('medium');
+            } else {
+                progressCircle.classList.add('low');
+            }
+            
+            // Animate the circle with a slight delay for better visual effect
+            setTimeout(() => {
+                progressCircle.style.strokeDashoffset = offset;
+            }, 100);
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('active');
+        }
+
+        // History Management Functions
+        function saveToHistory(data) {
+            try {
+                const historyItem = {
+                    id: Date.now(),
+                    timestamp: new Date().toISOString(),
+                    prediction: data.prediction,
+                    confidence: data.confidence,
+                    imagePath: data.original_image || data.file_path,
+                    heatmapPath: data.heatmap_image || data.heatmap_path,
+                    isAI: data.prediction.toLowerCase().includes('ai'),
+                    detectionMethod: data.detection_method
+                };
+
+                let history = JSON.parse(localStorage.getItem('analysisHistory') || '[]');
+                history.unshift(historyItem); // Add to beginning
+                history = history.slice(0, 50); // Keep last 50 instead of 10
+                localStorage.setItem('analysisHistory', JSON.stringify(history));
+                
+                loadHistory();
+                updateHistoryStats();
+            } catch (error) {
+                console.error('Error saving to history:', error);
+            }
+        }
+
+        function loadHistory() {
+            try {
+                const history = JSON.parse(localStorage.getItem('analysisHistory') || '[]');
+                renderHistory(history);
+                updateHistoryStats();
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+
+        function loadHistoryItem(item) {
+            // Reconstruct the data object to display
+            const data = {
+                prediction: item.prediction,
+                confidence: item.confidence,
+                original_image: item.imagePath,
+                heatmap_image: item.heatmapPath,
+                heatmap_available: !!item.heatmapPath,
+                detection_method: item.detectionMethod,
+                metadata: {}
+            };
+
+            displayResults(data);
+            
+            // Scroll to results
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function clearHistory() {
+            if (confirm('Are you sure you want to clear all analysis history?')) {
+                localStorage.removeItem('analysisHistory');
+                loadHistory();
+                updateHistoryStats();
+            }
+        }
+
+        function updateHistoryStats() {
+            try {
+                const history = JSON.parse(localStorage.getItem('analysisHistory') || '[]');
+                const statsContainer = document.querySelector('.history-stats');
+                
+                if (history.length === 0) {
+                    statsContainer.style.display = 'none';
+                    return;
+                }
+                
+                statsContainer.style.display = 'grid';
+                
+                // Calculate statistics
+                const total = history.length;
+                const aiCount = history.filter(item => item.isAI).length;
+                const humanCount = total - aiCount;
+                
+                // Calculate average confidence (excluding definitive detections)
+                const confidenceValues = history
+                    .filter(item => item.confidence && item.confidence > 0)
+                    .map(item => item.confidence);
+                const avgConfidence = confidenceValues.length > 0
+                    ? (confidenceValues.reduce((sum, val) => sum + val, 0) / confidenceValues.length).toFixed(1)
+                    : 'N/A';
+                
+                // Update stat cards
+                document.getElementById('stat-total').textContent = total;
+                document.getElementById('stat-ai').textContent = aiCount;
+                document.getElementById('stat-human').textContent = humanCount;
+                document.getElementById('stat-confidence').textContent = 
+                    avgConfidence === 'N/A' ? avgConfidence : avgConfidence + '%';
+                    
+            } catch (error) {
+                console.error('Error updating stats:', error);
+            }
+        }
+
+        function filterHistory() {
+            try {
+                const searchTerm = document.getElementById('history-search').value.toLowerCase();
+                const filterValue = document.getElementById('history-filter').value;
+                const history = JSON.parse(localStorage.getItem('analysisHistory') || '[]');
+                
+                let filtered = history.filter(item => {
+                    // Search filter
+                    const matchesSearch = !searchTerm || 
+                        item.prediction.toLowerCase().includes(searchTerm) ||
+                        (item.imagePath && item.imagePath.toLowerCase().includes(searchTerm));
+                    
+                    // Type/confidence filter
+                    let matchesFilter = true;
+                    if (filterValue === 'ai') {
+                        matchesFilter = item.isAI;
+                    } else if (filterValue === 'human') {
+                        matchesFilter = !item.isAI;
+                    } else if (filterValue === 'high') {
+                        matchesFilter = item.confidence && item.confidence >= 70;
+                    } else if (filterValue === 'low') {
+                        matchesFilter = item.confidence && item.confidence < 70;
+                    }
+                    
+                    return matchesSearch && matchesFilter;
+                });
+                
+                // Apply current sort
+                sortHistory(filtered);
+                
+            } catch (error) {
+                console.error('Error filtering history:', error);
+            }
+        }
+
+        function sortHistory(historyData = null) {
+            try {
+                const sortValue = document.getElementById('history-sort').value;
+                let history = historyData || JSON.parse(localStorage.getItem('analysisHistory') || '[]');
+                
+                // Apply sort
+                switch(sortValue) {
+                    case 'oldest':
+                        history.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+                        break;
+                    case 'confidence-high':
+                        history.sort((a, b) => (b.confidence || 100) - (a.confidence || 100));
+                        break;
+                    case 'confidence-low':
+                        history.sort((a, b) => (a.confidence || 100) - (b.confidence || 100));
+                        break;
+                    case 'filename':
+                        history.sort((a, b) => {
+                            const nameA = (a.imagePath || '').toLowerCase();
+                            const nameB = (b.imagePath || '').toLowerCase();
+                            return nameA.localeCompare(nameB);
+                        });
+                        break;
+                    case 'newest':
+                    default:
+                        history.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                        break;
+                }
+                
+                // Render sorted history
+                renderHistory(history);
+                
+            } catch (error) {
+                console.error('Error sorting history:', error);
+            }
+        }
+
+        function renderHistory(history) {
+            const historyGrid = document.getElementById('history-grid');
+            
+            if (history.length === 0) {
+                historyGrid.innerHTML = `
+                    <div class="empty-history">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <p>No matches found. Try adjusting your filters.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            historyGrid.innerHTML = history.map(item => `
+                <div class="history-card" onclick='loadHistoryItem(${JSON.stringify(item).replace(/'/g, "&#39;")})'>
+                    <img src="${item.imagePath}" alt="Analysis" class="history-image" onerror="this.style.display='none'">
+                    <div class="history-content">
+                        <div class="history-badge ${item.isAI ? 'ai' : 'human'}">
+                            ${item.prediction}
+                        </div>
+                        <div class="history-meta">
+                            <span>${item.confidence ? item.confidence + '%' : 'Definitive'}</span>
+                            <span class="history-date">${formatDate(item.timestamp)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function exportHistory() {
+            try {
+                const history = JSON.parse(localStorage.getItem('analysisHistory') || '[]');
+                
+                if (history.length === 0) {
+                    alert('No history to export');
+                    return;
+                }
+                
+                // Prepare CSV data
+                const headers = ['Timestamp', 'Prediction', 'Confidence', 'Detection Method', 'Image Path'];
+                const rows = history.map(item => [
+                    new Date(item.timestamp).toLocaleString(),
+                    item.prediction,
+                    item.confidence ? item.confidence + '%' : 'Definitive',
+                    item.detectionMethod || 'Model',
+                    item.imagePath || ''
+                ]);
+                
+                // Create CSV content
+                const csvContent = [
+                    headers.join(','),
+                    ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+                ].join('\n');
+                
+                // Create and download file
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                
+                link.setAttribute('href', url);
+                link.setAttribute('download', `analysis-history-${Date.now()}.csv`);
+                link.style.visibility = 'hidden';
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+            } catch (error) {
+                console.error('Error exporting history:', error);
+                alert('Failed to export history');
+            }
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+
+            if (diffMins < 1) return 'Just now';
+            if (diffMins < 60) return `${diffMins}m ago`;
+            if (diffHours < 24) return `${diffHours}h ago`;
+            if (diffDays < 7) return `${diffDays}d ago`;
+            
+            return date.toLocaleDateString();
+        }
+
+        function exportToPDF() {
+            if (!currentAnalysisData) {
+                alert('No analysis data available to export');
+                return;
+            }
+
+            const exportBtn = document.getElementById('export-pdf-btn');
+            const originalText = exportBtn.innerHTML;
+            exportBtn.disabled = true;
+            exportBtn.innerHTML = '⏳ Generating PDF...';
+
+            // Send request to backend to generate PDF
+            fetch('/export_pdf', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(currentAnalysisData)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to generate PDF');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                // Create download link
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `AI_Art_Detection_Report_${new Date().getTime()}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                exportBtn.disabled = false;
+                exportBtn.innerHTML = originalText;
+            })
+            .catch(error => {
+                console.error('Error exporting PDF:', error);
+                alert('Failed to generate PDF. Please try again.');
+                exportBtn.disabled = false;
+                exportBtn.innerHTML = originalText;
+            });
+        }
+
+        // EXIF Modal Functions
+        let currentExifData = null;
+
+        function showExifModal(metadata) {
+            if (!metadata) {
+                console.error('No metadata provided');
+                return;
+            }
+            
+            currentExifData = metadata;
+            const modal = document.getElementById('exif-modal');
+            const modalBody = document.getElementById('exif-modal-body');
+            
+            // Organize EXIF data into categories
+            const categories = organizeExifData(metadata);
+            
+            let exifHTML = '';
+            
+            // Add search box and expand all button
+            exifHTML += `
+                <div style="display: flex; gap: 0.75rem; margin-bottom: 1.5rem;">
+                    <input type="text" id="exif-search" class="exif-search" placeholder="🔍 Search metadata..." oninput="filterExifData(this.value)">
+                    <button class="expand-all-btn" onclick="toggleAllCategories()">Expand All</button>
+                </div>
+            `;
+            
+            if (Object.keys(categories).length === 0) {
+                exifHTML += '<div class="exif-empty">📷 No metadata available for this image</div>';
+            } else {
+                // Display categories
+                Object.entries(categories).forEach(([categoryName, items], index) => {
+                    const isFirstCategory = index === 0;
+                    exifHTML += `
+                        <div class="exif-category" data-category="${categoryName}">
+                            <div class="exif-category-header" onclick="toggleCategory('${categoryName}')">
+                                <div class="exif-category-title">
+                                    <span>${getCategoryIcon(categoryName)}</span>
+                                    <span>${categoryName}</span>
+                                </div>
+                                <span class="exif-category-count">${items.length} items</span>
+                            </div>
+                            <div class="exif-category-content ${isFirstCategory ? 'active' : ''}" id="category-${categoryName}">
+                                ${items.map(item => `
+                                    <div class="exif-item" data-key="${item.key.toLowerCase()}" data-value="${item.value.toLowerCase()}">
+                                        <span class="exif-key">${item.key}</span>
+                                        <span class="exif-value">${item.value}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                // Add copy all button
+                exifHTML += `
+                    <button class="exif-copy-btn" onclick="copyAllExifData()">
+                        📋 Copy All Metadata
+                    </button>
+                `;
+            }
+            
+            modalBody.innerHTML = exifHTML;
+            modal.classList.add('active');
+        }
+
+        function organizeExifData(metadata) {
+            const categories = {
+                'Camera Information': [],
+                'Image Settings': [],
+                'Date & Time': [],
+                'Software & Processing': [],
+                'AI Detection': [],
+                'Other Metadata': []
+            };
+            
+            // Camera info
+            if (metadata.camera_info && Object.keys(metadata.camera_info).length > 0) {
+                Object.entries(metadata.camera_info).forEach(([key, value]) => {
+                    categories['Camera Information'].push({ key, value });
+                });
+            }
+            
+            // AI indicators
+            if (metadata.ai_indicators && metadata.ai_indicators.length > 0) {
+                categories['AI Detection'].push({
+                    key: 'AI Generation Indicators',
+                    value: metadata.ai_indicators.join(', ')
+                });
+            }
+            
+            if (metadata.definitive_ai !== undefined) {
+                categories['AI Detection'].push({
+                    key: 'Definitive AI Detection',
+                    value: metadata.definitive_ai ? 'Yes' : 'No'
+                });
+            }
+            
+            if (metadata.definitive_human !== undefined) {
+                categories['AI Detection'].push({
+                    key: 'Definitive NOT AI',
+                    value: metadata.definitive_human ? 'Yes' : 'No'
+                });
+            }
+            
+            // Software
+            if (metadata.software_info) {
+                categories['Software & Processing'].push({
+                    key: 'Software',
+                    value: metadata.software_info
+                });
+            }
+            
+            // Creation date
+            if (metadata.creation_date) {
+                categories['Date & Time'].push({
+                    key: 'Creation Date',
+                    value: metadata.creation_date
+                });
+            }
+            
+            // Basic metadata
+            if (metadata.has_exif !== undefined) {
+                categories['Other Metadata'].push({
+                    key: 'Has EXIF Data',
+                    value: metadata.has_exif ? 'Yes' : 'No'
+                });
+            }
+            
+            if (metadata.metadata_summary) {
+                categories['Other Metadata'].push({
+                    key: 'Summary',
+                    value: metadata.metadata_summary
+                });
+            }
+            
+            // Full EXIF data (if available) - process each field individually
+            if (metadata.exif_full && typeof metadata.exif_full === 'object') {
+                Object.entries(metadata.exif_full).forEach(([key, value]) => {
+                    // Skip if already categorized or if it's the exif_full key itself
+                    if (['Make', 'Model', 'LensModel', 'LensMake', 'Software', 'exif_full'].includes(key)) {
+                        return;
+                    }
+                    
+                    // Categorize based on key name
+                    const keyLower = key.toLowerCase();
+                    if (keyLower.includes('date') || keyLower.includes('time')) {
+                        categories['Date & Time'].push({ key, value: String(value) });
+                    } else if (keyLower.includes('exposure') || keyLower.includes('iso') || keyLower.includes('aperture') || 
+                               keyLower.includes('shutter') || keyLower.includes('focal') || keyLower.includes('flash') ||
+                               keyLower.includes('metering') || keyLower.includes('brightness')) {
+                        categories['Image Settings'].push({ key, value: String(value) });
+                    } else if (keyLower.includes('software') || keyLower.includes('processing') || keyLower.includes('program')) {
+                        categories['Software & Processing'].push({ key, value: String(value) });
+                    } else {
+                        categories['Other Metadata'].push({ key, value: String(value) });
+                    }
+                });
+            }
+            
+            // Remove empty categories
+            Object.keys(categories).forEach(cat => {
+                if (categories[cat].length === 0) {
+                    delete categories[cat];
+                }
+            });
+            
+            return categories;
+        }
+
+        function getCategoryIcon(categoryName) {
+            const icons = {
+                'Camera Information': '📷',
+                'Image Settings': '⚙️',
+                'Date & Time': '📅',
+                'Software & Processing': '💻',
+                'AI Detection': '🤖',
+                'Other Metadata': '📋'
+            };
+            return icons[categoryName] || '📄';
+        }
+
+        function toggleCategory(categoryName) {
+            const content = document.getElementById(`category-${categoryName}`);
+            content.classList.toggle('active');
+        }
+
+        function toggleAllCategories() {
+            const contents = document.querySelectorAll('.exif-category-content');
+            const allExpanded = Array.from(contents).every(c => c.classList.contains('active'));
+            
+            contents.forEach(content => {
+                if (allExpanded) {
+                    content.classList.remove('active');
+                } else {
+                    content.classList.add('active');
+                }
+            });
+            
+            // Update button text
+            const btn = event.target;
+            btn.textContent = allExpanded ? 'Expand All' : 'Collapse All';
+        }
+
+        function filterExifData(searchTerm) {
+            const term = searchTerm.toLowerCase();
+            const items = document.querySelectorAll('.exif-item');
+            const categories = document.querySelectorAll('.exif-category');
+            
+            items.forEach(item => {
+                const key = item.dataset.key;
+                const value = item.dataset.value;
+                const matches = key.includes(term) || value.includes(term);
+                item.style.display = matches ? 'flex' : 'none';
+            });
+            
+            // Show/hide categories based on visible items
+            categories.forEach(category => {
+                const visibleItems = category.querySelectorAll('.exif-item[style="display: flex;"], .exif-item:not([style])');
+                const hasVisibleItems = Array.from(visibleItems).some(item => item.style.display !== 'none');
+                category.style.display = hasVisibleItems || !searchTerm ? 'block' : 'none';
+                
+                // Auto-expand categories with search results
+                if (searchTerm && hasVisibleItems) {
+                    const content = category.querySelector('.exif-category-content');
+                    content.classList.add('active');
+                }
+            });
+        }
+
+        function copyAllExifData() {
+            if (!currentExifData) return;
+            
+            let textToCopy = '=== Image Metadata ===\n\n';
+            const categories = organizeExifData(currentExifData);
+            
+            Object.entries(categories).forEach(([categoryName, items]) => {
+                textToCopy += `${categoryName}:\n`;
+                items.forEach(item => {
+                    textToCopy += `  ${item.key}: ${item.value}\n`;
+                });
+                textToCopy += '\n';
+            });
+            
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            
+            // Try modern clipboard API first
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    btn.innerHTML = '✓ Copied!';
+                    btn.style.background = '#059669';
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.style.background = '';
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Clipboard API failed:', err);
+                    fallbackCopy(textToCopy, btn, originalText);
+                });
+            } else {
+                // Fallback for older browsers or insecure contexts
+                fallbackCopy(textToCopy, btn, originalText);
+            }
+        }
+        
+        function fallbackCopy(text, btn, originalText) {
+            // Create temporary textarea
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            textarea.style.top = '0';
+            document.body.appendChild(textarea);
+            
+            try {
+                textarea.select();
+                textarea.setSelectionRange(0, 99999); // For mobile devices
+                
+                const successful = document.execCommand('copy');
+                
+                if (successful) {
+                    btn.innerHTML = '✓ Copied!';
+                    btn.style.background = '#059669';
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.style.background = '';
+                    }, 2000);
+                } else {
+                    throw new Error('execCommand copy failed');
+                }
+            } catch (err) {
+                console.error('Fallback copy failed:', err);
+                // Show the text in an alert as last resort
+                alert('Copy failed. Here is the metadata:\n\n' + text.substring(0, 500) + '...');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        function closeExifModal() {
+            const modal = document.getElementById('exif-modal');
+            modal.classList.remove('active');
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('exif-modal');
+            if (event.target === modal) {
+                closeExifModal();
+            }
+        }
+    </script>
+
+    <!-- EXIF Modal -->
+    <div id="exif-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">EXIF Metadata</h3>
+                <button class="modal-close" onclick="closeExifModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="exif-modal-body">
+                <!-- EXIF data will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Drag & Drop Overlay -->
+    <div id="drag-overlay" class="drag-overlay">
+        <div class="drag-overlay-content">
+            <div class="drag-overlay-icon">📁</div>
+            <div class="drag-overlay-text">Drop your image here</div>
+            <div class="drag-overlay-subtext">Release to analyze</div>
+        </div>
+    </div>
+</body>
+</html>

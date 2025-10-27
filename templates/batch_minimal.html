@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batch Analysis - AI Art Detector</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --text: #1f2937;
+            --text-light: #6b7280;
+            --text-lighter: #9ca3af;
+            --bg: #ffffff;
+            --bg-secondary: #f9fafb;
+            --border: #e5e7eb;
+            --success: #059669;
+            --danger: #dc2626;
+            --warning-text: #dc2626;
+        }
+        
+        [data-theme="dark"] {
+            --primary: #3b82f6;
+            --text: #f9fafb;
+            --text-light: #d1d5db;
+            --text-lighter: #9ca3af;
+            --bg: #111827;
+            --bg-secondary: #1f2937;
+            --border: #374151;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning-text: #fca5a5;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            line-height: 1.6;
+            color: var(--text);
+            background: var(--bg);
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Header */
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 100;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        nav {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        nav a {
+            color: var(--text-light);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            font-size: 0.9375rem;
+            transition: all 0.2s;
+        }
+
+        nav a:hover {
+            background: var(--bg-secondary);
+            color: var(--text);
+        }
+
+        nav a.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Main Content */
+        main {
+            padding: 3rem 0;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-description {
+            color: var(--text-light);
+            margin-bottom: 3rem;
+        }
+
+        /* Upload Section */
+        .upload-section {
+            background: var(--bg-secondary);
+            border: 2px dashed var(--border);
+            border-radius: 0.75rem;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 2rem;
+        }
+
+        .upload-section:hover {
+            border-color: var(--primary);
+            background: var(--bg-secondary);
+        }
+
+        .upload-section.dragover {
+            border-color: var(--primary);
+            background: var(--bg-secondary);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.6;
+        }
+
+        .upload-section h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-section p {
+            color: var(--text-light);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-info {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .info-item {
+            text-align: center;
+        }
+
+        .info-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .info-label {
+            font-size: 0.875rem;
+            color: var(--text-light);
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 1rem;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-secondary);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 32px;
+            background: var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            margin-top: 1rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-number.ai { color: var(--danger); }
+        .stat-number.human { color: var(--success); }
+        .stat-number.total { color: var(--primary); }
+
+        .stat-label {
+            color: var(--text-light);
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        /* Results */
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .result-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .result-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-card.error {
+            border-color: var(--danger);
+            background: var(--bg-secondary);
+        }
+
+        .result-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: var(--bg-secondary);
+        }
+
+        .result-content {
+            padding: 1.25rem;
+        }
+
+        .result-filename {
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .result-badge {
+            display: inline-block;
+            padding: 0.375rem 0.75rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-badge.ai {
+            background: #fee2e2;
+            color: var(--danger);
+        }
+
+        .result-badge.human {
+            background: #d1fae5;
+            color: var(--success);
+        }
+
+        .result-details {
+            color: var(--text-light);
+            font-size: 0.875rem;
+        }
+
+        /* Mini Confidence Gauge for Batch Results */
+        .mini-gauge-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .mini-gauge {
+            position: relative;
+            width: 50px;
+            height: 50px;
+            flex-shrink: 0;
+        }
+
+        .mini-gauge-circle {
+            transform: rotate(-90deg);
+        }
+
+        .mini-gauge-bg {
+            fill: none;
+            stroke: var(--border);
+            stroke-width: 4;
+        }
+
+        .mini-gauge-progress {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 4;
+            stroke-linecap: round;
+            stroke-dasharray: 126;
+            stroke-dashoffset: 126;
+            transition: stroke-dashoffset 1s ease-out, stroke 0.8s ease-out;
+        }
+
+        .mini-gauge-progress.high {
+            stroke: #059669;
+        }
+
+        .mini-gauge-progress.medium {
+            stroke: #f59e0b;
+        }
+
+        .mini-gauge-progress.low {
+            stroke: #dc2626;
+        }
+
+        .mini-gauge-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .gauge-info {
+            flex: 1;
+        }
+
+        .gauge-info-label {
+            font-size: 0.75rem;
+            color: var(--text-lighter);
+            margin-bottom: 0.25rem;
+        }
+
+        .gauge-info-value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        /* Alert */
+        .alert {
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            display: none;
+            transition: all 0.3s ease;
+        }
+
+        .alert.active {
+            display: block;
+        }
+
+        .alert-error {
+            background: var(--bg-secondary);
+            color: var(--danger);
+            border-left: 4px solid var(--danger);
+        }
+
+        .alert-success {
+            background: var(--bg-secondary);
+            color: var(--success);
+            border-left: 4px solid var(--success);
+        }
+
+        /* Disclaimer */
+        .disclaimer {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-left: 4px solid #f59e0b;
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .disclaimer-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .disclaimer-icon {
+            font-size: 1.5rem;
+        }
+
+        .disclaimer-title {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .disclaimer-content {
+            color: var(--text-light);
+            font-size: 0.9375rem;
+            line-height: 1.6;
+        }
+
+        .disclaimer-content strong {
+            color: var(--text);
+        }
+        
+        .disclaimer-content strong.warning-text {
+            color: var(--warning-text);
+            font-weight: 600;
+        }
+
+        .disclaimer-list {
+            margin-top: 0.5rem;
+            padding-left: 1.5rem;
+        }
+
+        .disclaimer-list li {
+            margin-bottom: 0.25rem;
+        }
+
+        /* Drag & Drop Overlay */
+        .drag-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(37, 99, 235, 0.95);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+            animation: fadeIn 0.2s ease;
+        }
+
+        .drag-overlay.active {
+            display: flex;
+        }
+
+        .drag-overlay-content {
+            text-align: center;
+            color: white;
+            animation: scaleIn 0.3s ease;
+        }
+
+        .drag-overlay-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            animation: bounce 1s ease-in-out infinite;
+        }
+
+        .drag-overlay-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .drag-overlay-subtext {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        /* Batch Controls */
+        .batch-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 1rem;
+            background: var(--bg-secondary);
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+        }
+
+        .batch-search {
+            flex: 1;
+            min-width: 200px;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            background: var(--bg);
+            color: var(--text);
+            font-family: inherit;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: 0.75rem center;
+            background-size: 1.25rem;
+        }
+
+        .batch-filter, .batch-sort {
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            background: var(--bg);
+            color: var(--text);
+            font-family: inherit;
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+
+        .batch-export-btn {
+            padding: 0.75rem 1.25rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .batch-export-btn:hover {
+            opacity: 0.9;
+        }
+
+        .batch-export-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .results-count {
+            color: var(--text-light);
+            font-size: 0.875rem;
+            padding: 0.75rem 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
+
+            .page-title {
+                font-size: 1.5rem;
+            }
+
+            .upload-section {
+                padding: 2rem 1rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: var(--bg);
+            border-radius: 12px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            transition: background-color 0.3s ease;
+        }
+        
+        .modal-header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 10;
+            transition: all 0.3s ease;
+        }
+        
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+            margin: 0;
+        }
+        
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--text-light);
+            transition: all 0.2s ease;
+        }
+        
+        .modal-close:hover {
+            background: var(--bg);
+            color: var(--text);
+        }
+        
+        .modal-body {
+            padding: 2rem;
+        }
+        
+        .detail-section {
+            margin-bottom: 2rem;
+        }
+        
+        .detail-section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            font-weight: 500;
+            color: var(--text-light);
+            font-size: 0.875rem;
+        }
+        
+        .detail-value {
+            font-weight: 500;
+            color: var(--text);
+            text-align: right;
+            max-width: 60%;
+            word-break: break-word;
+        }
+        
+        /* Image Quality Indicator */
+        .quality-indicator {
+            background: var(--bg-secondary);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .quality-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .quality-icon {
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .quality-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text);
+        }
+
+        .quality-rating {
+            font-size: 0.875rem;
+            color: var(--text-light);
+            margin-top: 0.25rem;
+        }
+
+        .quality-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .quality-metric {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .metric-label {
+            font-size: 0.8125rem;
+            color: var(--text-light);
+        }
+
+        .metric-value {
+            font-size: 0.9375rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .quality-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 0.25rem;
+        }
+
+        .quality-badge.excellent {
+            background: rgba(5, 150, 105, 0.1);
+            color: #059669;
+        }
+
+        .quality-badge.good {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .quality-badge.moderate {
+            background: rgba(245, 158, 11, 0.1);
+            color: #f59e0b;
+        }
+
+        .quality-badge.low, .quality-badge.poor {
+            background: rgba(220, 38, 38, 0.1);
+            color: #dc2626;
+        }
+
+        .quality-warnings {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .quality-warning {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            background: rgba(245, 158, 11, 0.1);
+            border-left: 3px solid #f59e0b;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+            color: var(--text);
+        }
+
+        .quality-warning-icon {
+            color: #f59e0b;
+            flex-shrink: 0;
+            margin-top: 0.125rem;
+        }
+
+        /* Tooltips */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 250px;
+            background-color: var(--text);
+            color: var(--bg);
+            text-align: left;
+            border-radius: 6px;
+            padding: 0.75rem;
+            position: absolute;
+            z-index: 1000;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -125px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.8125rem;
+            line-height: 1.5;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        .tooltip .tooltiptext::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: var(--text) transparent transparent transparent;
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .info-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+            margin-left: 0.25rem;
+            cursor: help;
+            vertical-align: middle;
+        }
+
+        .info-icon:hover {
+            background: var(--text);
+        }
+        
+        .clickable-card {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .clickable-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+        
+        .clickable-image {
+            cursor: pointer;
+            transition: opacity 0.2s ease;
+        }
+        
+        .clickable-image:hover {
+            opacity: 0.85;
+        }
+        
+        .image-modal .modal-content {
+            max-width: none;
+            max-height: none;
+            padding: 0;
+            background: transparent;
+            box-shadow: none;
+            pointer-events: none;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .image-modal img {
+            max-width: 90vw;
+            max-height: 90vh;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto;
+            pointer-events: auto;
+        }
+        
+        .image-modal .modal-close {
+            pointer-events: auto;
+        }
+        
+        /* Dark Mode Toggle */
+        .theme-toggle {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            transition: all 0.3s ease;
+        }
+        
+        .theme-toggle:hover {
+            background: var(--border);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1>AI Art Detector</h1>
+                    <nav>
+                        <a href="/">Home</a>
+                        <a href="/analyze">Analyze</a>
+                        <a href="/batch" class="active">Batch Analysis</a>
+                    </nav>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle" onclick="toggleTheme()" id="theme-toggle" title="Toggle dark mode">
+                        🌙
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <h2 class="page-title">Batch Analysis</h2>
+            <p class="page-description">Upload multiple images for simultaneous analysis</p>
+
+            <!-- Disclaimer -->
+            <div class="disclaimer">
+                <div class="disclaimer-header">
+                    <div class="disclaimer-icon">⚠️</div>
+                    <div class="disclaimer-title">Important: Best for Artwork Only</div>
+                </div>
+                <div class="disclaimer-content">
+                    <p><strong class="warning-text">This system is optimized for digital artwork and illustrations.</strong> Detection accuracy may be significantly lower for:</p>
+                    <ul class="disclaimer-list">
+                        <li>Photography and real-world images</li>
+                        <li>Portrait photos and selfies</li>
+                        <li>Low-quality or compressed images</li>
+                        <li>Screenshots and graphic designs</li>
+                        <li>Scanned documents or text-heavy images</li>
+                    </ul>
+                    <p style="margin-top: 0.75rem;">For best results, use this tool specifically for analyzing digital art, paintings, and illustrations.</p>
+                </div>
+            </div>
+
+            <div class="alert alert-error" id="error-message"></div>
+            <div class="alert alert-success" id="success-message"></div>
+
+            <div class="upload-section" id="upload-area">
+                <div class="upload-icon">📁</div>
+                <h3>Drop multiple images here</h3>
+                <p>or click to browse (JPG, PNG, JPEG)</p>
+                <input type="file" id="file-input" class="file-input" accept="image/jpeg,image/png,image/jpg" multiple>
+                <div class="upload-info">
+                    <div class="info-item">
+                        <div class="info-value" id="file-count">0</div>
+                        <div class="info-label">Files Selected</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-value">5</div>
+                        <div class="info-label">Max Files</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 3rem;">
+                <button class="btn btn-primary" id="analyze-btn" disabled>Analyze Images</button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p id="loading-text">Processing images...</p>
+                <p id="loading-status" style="color: var(--text-light); font-size: 0.875rem; margin-top: 0.5rem;">Starting analysis...</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill" style="width: 0%">0%</div>
+                </div>
+                <p id="time-estimate" style="color: var(--text-lighter); font-size: 0.8125rem; margin-top: 0.75rem;">Estimating time...</p>
+            </div>
+
+            <div class="results" id="results">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h3 style="font-size: 1.5rem; margin: 0;">Results</h3>
+                    <button class="btn btn-primary" id="export-batch-pdf-btn" onclick="exportBatchToPDF()" style="display: none;">
+                        📄 Export All to PDF
+                    </button>
+                </div>
+                
+                <div class="stats-grid" id="summary-stats"></div>
+
+                <!-- Batch Controls -->
+                <div class="batch-controls" id="batch-controls" style="display: none;">
+                    <input type="text" id="batch-search" class="batch-search" placeholder="🔍 Search by filename..." oninput="filterBatchResults()">
+                    
+                    <select id="batch-filter" class="batch-filter" onchange="filterBatchResults()">
+                        <option value="all">All Results</option>
+                        <option value="ai">AI Only</option>
+                        <option value="human">Human Only</option>
+                        <option value="high-confidence">High Confidence (≥80%)</option>
+                        <option value="low-confidence">Low Confidence (<60%)</option>
+                    </select>
+                    
+                    <select id="batch-sort" class="batch-sort" onchange="sortBatchResults()">
+                        <option value="default">Default Order</option>
+                        <option value="confidence-desc">Confidence (High to Low)</option>
+                        <option value="confidence-asc">Confidence (Low to High)</option>
+                        <option value="filename-asc">Filename (A-Z)</option>
+                        <option value="filename-desc">Filename (Z-A)</option>
+                    </select>
+                    
+                    <button class="batch-export-btn" onclick="exportToCSV()">
+                        📊 Export CSV
+                    </button>
+                    
+                    <span class="results-count" id="results-count"></span>
+                </div>
+
+                <div class="results-grid" id="results-grid"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Dark mode functionality
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            const toggleBtn = document.getElementById('theme-toggle');
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            
+            // Update icon
+            toggleBtn.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+        }
+        
+        // Load saved theme on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            const toggleBtn = document.getElementById('theme-toggle');
+            
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                toggleBtn.textContent = '☀️';
+            }
+        });
+        
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const fileCountDisplay = document.getElementById('file-count');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const errorMessage = document.getElementById('error-message');
+        const successMessage = document.getElementById('success-message');
+
+        let selectedFiles = [];
+        let batchResultsData = null; // Store batch results for PDF export
+        let allBatchResults = []; // Store all results for filtering/sorting
+        let filteredResults = []; // Currently displayed results
+        let dragCounter = 0;
+        let dragOverlay;
+
+        // Initialize after DOM loads
+        document.addEventListener('DOMContentLoaded', () => {
+            dragOverlay = document.getElementById('drag-overlay');
+            
+            // Global drag and drop functionality
+            document.addEventListener('dragenter', (e) => {
+                e.preventDefault();
+                dragCounter++;
+                if (dragCounter === 1 && dragOverlay) {
+                    dragOverlay.classList.add('active');
+                }
+            });
+
+            document.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                dragCounter--;
+                if (dragCounter === 0 && dragOverlay) {
+                    dragOverlay.classList.remove('active');
+                }
+            });
+
+            document.addEventListener('dragover', (e) => {
+                e.preventDefault();
+            });
+
+            document.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dragCounter = 0;
+                if (dragOverlay) {
+                    dragOverlay.classList.remove('active');
+                }
+                
+                const files = Array.from(e.dataTransfer.files).filter(file => 
+                    file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/jpg'
+                );
+                
+                if (files.length > 0) {
+                    handleFiles(files);
+                }
+            });
+        });
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFileSelect);
+        analyzeBtn.addEventListener('click', analyzeImages);
+        
+        // Close modals with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeDetailModal();
+                closeImageModal();
+            }
+        });
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            uploadArea.classList.remove('dragover');
+            const files = Array.from(e.dataTransfer.files).filter(file => 
+                file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/jpg'
+            );
+            if (files.length > 0) {
+                handleFiles(files);
+            }
+        });
+
+        function handleFiles(files) {
+            selectedFiles = Array.from(files).slice(0, 5); // Limit to 5 files
+            fileCountDisplay.textContent = selectedFiles.length;
+            analyzeBtn.disabled = selectedFiles.length === 0;
+            
+            if (selectedFiles.length >= 5) {
+                showError('Maximum 5 files allowed. First 5 files selected.');
+            }
+        }
+
+        function handleFileSelect(event) {
+            handleFiles(event.target.files);
+        }
+
+        function analyzeImages() {
+            if (selectedFiles.length === 0) return;
+
+            const formData = new FormData();
+            selectedFiles.forEach(file => {
+                formData.append('files', file);
+            });
+
+            hideMessages();
+            results.classList.remove('active');
+            loading.classList.add('active');
+            analyzeBtn.disabled = true;
+
+            const totalFiles = selectedFiles.length;
+            const startTime = Date.now();
+            let processedCount = 0;
+            
+            // Update initial status
+            updateProgress(0, totalFiles, startTime);
+
+            // Use XMLHttpRequest for upload progress
+            const xhr = new XMLHttpRequest();
+            
+            // Track upload progress
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable) {
+                    const uploadPercent = (e.loaded / e.total) * 30; // Upload is 30% of total
+                    const progressFill = document.getElementById('progress-fill');
+                    progressFill.style.width = uploadPercent + '%';
+                    progressFill.textContent = Math.round(uploadPercent) + '%';
+                    document.getElementById('loading-status').textContent = 'Uploading files...';
+                }
+            });
+            
+            // Simulate processing progress (since we can't track server-side processing in real-time)
+            const progressInterval = setInterval(() => {
+                processedCount = Math.min(processedCount + 1, totalFiles - 1);
+                updateProgress(processedCount, totalFiles, startTime);
+                
+                if (processedCount >= totalFiles - 1) {
+                    clearInterval(progressInterval);
+                }
+            }, 2000); // Update every 2 seconds
+            
+            xhr.addEventListener('load', () => {
+                clearInterval(progressInterval); // Stop the progress simulation
+                
+                if (xhr.status === 200) {
+                    try {
+                        const data = JSON.parse(xhr.responseText);
+                        loading.classList.remove('active');
+                        analyzeBtn.disabled = false;
+
+                        if (data.error) {
+                            showError(data.error);
+                            return;
+                        }
+
+                        // Complete the progress
+                        updateProgress(totalFiles, totalFiles, startTime, true);
+                        
+                        setTimeout(() => {
+                            displayResults(data);
+                            showSuccess(`Successfully analyzed ${data.results.length} images`);
+                        }, 300);
+                    } catch (e) {
+                        console.error('Error parsing response:', e);
+                        console.error('Response text:', xhr.responseText);
+                        loading.classList.remove('active');
+                        analyzeBtn.disabled = false;
+                        showError('Error parsing server response: ' + e.message);
+                    }
+                } else {
+                    console.error('HTTP Error:', xhr.status, xhr.statusText);
+                    console.error('Response:', xhr.responseText);
+                    loading.classList.remove('active');
+                    analyzeBtn.disabled = false;
+                    showError(`Server error (${xhr.status}): ${xhr.statusText}`);
+                }
+            });
+            
+            xhr.addEventListener('error', () => {
+                console.error('Network error occurred');
+                clearInterval(progressInterval); // Stop the progress simulation on error
+                loading.classList.remove('active');
+                analyzeBtn.disabled = false;
+                showError('Network error - please check your connection');
+            });
+            
+            xhr.open('POST', '/batch_upload');
+            xhr.send(formData);
+        }
+
+        function updateProgress(processed, total, startTime, complete = false) {
+            const progressFill = document.getElementById('progress-fill');
+            const loadingStatus = document.getElementById('loading-status');
+            const timeEstimate = document.getElementById('time-estimate');
+            
+            // Calculate progress (30% upload, 70% processing)
+            const baseProgress = 30; // Upload completed
+            const processingProgress = (processed / total) * 70;
+            const totalProgress = complete ? 100 : baseProgress + processingProgress;
+            
+            progressFill.style.width = totalProgress + '%';
+            progressFill.textContent = Math.round(totalProgress) + '%';
+            
+            // Update status text
+            if (complete) {
+                loadingStatus.textContent = `Analysis complete! Processed ${total} images`;
+                timeEstimate.textContent = '';
+            } else {
+                loadingStatus.textContent = `Processing ${processed + 1} of ${total} images...`;
+                
+                // Estimate time remaining
+                const elapsed = Date.now() - startTime;
+                const avgTimePerFile = elapsed / Math.max(processed, 1);
+                const remaining = avgTimePerFile * (total - processed);
+                
+                if (processed > 0 && remaining > 0) {
+                    const seconds = Math.ceil(remaining / 1000);
+                    if (seconds > 60) {
+                        const minutes = Math.floor(seconds / 60);
+                        const secs = seconds % 60;
+                        timeEstimate.textContent = `Estimated time remaining: ${minutes}m ${secs}s`;
+                    } else {
+                        timeEstimate.textContent = `Estimated time remaining: ${seconds}s`;
+                    }
+                } else {
+                    timeEstimate.textContent = 'Calculating time estimate...';
+                }
+            }
+        }
+
+        function displayResults(data) {
+            results.classList.add('active');
+            
+            // Store batch results for filtering/sorting
+            batchResultsData = data;
+            allBatchResults = data.results || [];
+            filteredResults = [...allBatchResults];
+            
+            // Show export PDF button and batch controls
+            document.getElementById('export-batch-pdf-btn').style.display = 'inline-block';
+            document.getElementById('batch-controls').style.display = 'flex';
+
+            // Stats from summary
+            const summary = data.summary || {};
+            document.getElementById('summary-stats').innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-number total">${summary.total_images || 0}</div>
+                    <div class="stat-label">Total Images</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number ai">${summary.ai_generated_count || 0}</div>
+                    <div class="stat-label">AI Generated</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number human">${summary.human_made_count || 0}</div>
+                    <div class="stat-label">NOT AI</div>
+                </div>
+            `;
+
+            // Render filtered results
+            renderBatchResults();
+            
+            // Add helpful insights
+            displayBatchInsights(data);
+        }
+        
+        function renderBatchResults() {
+            const resultsGrid = document.getElementById('results-grid');
+            const resultsCount = document.getElementById('results-count');
+            
+            // Update count
+            resultsCount.textContent = `Showing ${filteredResults.length} of ${allBatchResults.length} results`;
+            
+            if (filteredResults.length === 0) {
+                resultsGrid.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--text-light);">
+                        <svg style="width: 64px; height: 64px; margin-bottom: 1rem; opacity: 0.3;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <p>No results match your filters. Try adjusting the filter options.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Results grid - compact clickable cards
+            resultsGrid.innerHTML = filteredResults.map((result, index) => {
+                if (result.error) {
+                    return `
+                        <div class="result-card error" style="border-radius: 8px; padding: 1.5rem;">
+                            <div class="result-filename" style="font-weight: 600; margin-bottom: 0.5rem; color: var(--danger);">${result.filename}</div>
+                            <div style="color: var(--danger); font-size: 0.875rem;">${result.error}</div>
+                        </div>
+                    `;
+                }
+
+                const isAI = result.is_ai_generated;
+                const confidenceNum = result.confidence !== null ? parseFloat(result.confidence) : null;
+                const imagePath = result.original_image || result.file_path;
+                
+                return `
+                    <div class="result-card clickable-card" onclick="showDetailModal(${index})" style="border: 1px solid var(--border); border-radius: 8px; padding: 1rem; background: var(--bg);">
+                        <!-- Image Preview -->
+                        ${imagePath ? `
+                            <div style="margin-bottom: 1rem;" onclick="event.stopPropagation(); showImageModal('/${imagePath}')">
+                                <img src="/${imagePath}" alt="${result.filename}" class="clickable-image" style="width: 100%; border-radius: 4px; border: 1px solid var(--border);" onerror="this.style.display='none'">
+                            </div>
+                        ` : ''}
+                        
+                        <div class="result-filename" style="font-weight: 600; margin-bottom: 0.75rem; color: var(--text); font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${result.filename}">${result.filename}</div>
+                        
+                        <!-- Prediction Badge -->
+                        <div class="result-badge ${isAI ? 'ai' : 'human'}" style="margin-bottom: 0.75rem; display: inline-block; padding: 0.375rem 0.75rem; border-radius: 6px; font-weight: 600; font-size: 0.875rem;">
+                            ${result.prediction}
+                        </div>
+                        
+                        <!-- Confidence Display -->
+                        ${confidenceNum !== null ? `
+                            <div style="margin-bottom: 0.5rem;">
+                                <div style="font-size: 0.75rem; color: var(--text-light); margin-bottom: 0.25rem;">Confidence</div>
+                                <div style="font-size: 1.25rem; font-weight: 600; color: var(--text);">${Math.round(confidenceNum)}%</div>
+                            </div>
+                        ` : `
+                            <div style="margin-bottom: 0.5rem;">
+                                <div style="font-size: 0.75rem; color: var(--text-light);">Confidence</div>
+                                <div style="font-size: 0.875rem; font-weight: 600; color: var(--success);">Definitive</div>
+                            </div>
+                        `}
+                        
+                        <div style="font-size: 0.75rem; color: var(--text-lighter); margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border);">
+                            Click for details →
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function filterBatchResults() {
+            const searchTerm = document.getElementById('batch-search').value.toLowerCase();
+            const filterValue = document.getElementById('batch-filter').value;
+            
+            filteredResults = allBatchResults.filter(result => {
+                // Skip errors in filtering
+                if (result.error) return true;
+                
+                // Search filter
+                if (searchTerm && !result.filename.toLowerCase().includes(searchTerm)) {
+                    return false;
+                }
+                
+                // Type filter
+                if (filterValue === 'ai' && !result.is_ai_generated) return false;
+                if (filterValue === 'human' && result.is_ai_generated) return false;
+                
+                // Confidence filter
+                const confidence = result.confidence !== null ? parseFloat(result.confidence) : 100;
+                if (filterValue === 'high-confidence' && confidence < 80) return false;
+                if (filterValue === 'low-confidence' && confidence >= 60) return false;
+                
+                return true;
+            });
+            
+            // Re-apply sort
+            sortBatchResults();
+        }
+        
+        function sortBatchResults() {
+            const sortValue = document.getElementById('batch-sort').value;
+            
+            filteredResults = [...filteredResults].sort((a, b) => {
+                // Errors always go to the end
+                if (a.error && !b.error) return 1;
+                if (!a.error && b.error) return -1;
+                if (a.error && b.error) return 0;
+                
+                switch(sortValue) {
+                    case 'confidence-desc':
+                        const confA = a.confidence !== null ? parseFloat(a.confidence) : 100;
+                        const confB = b.confidence !== null ? parseFloat(b.confidence) : 100;
+                        return confB - confA;
+                        
+                    case 'confidence-asc':
+                        const confA2 = a.confidence !== null ? parseFloat(a.confidence) : 100;
+                        const confB2 = b.confidence !== null ? parseFloat(b.confidence) : 100;
+                        return confA2 - confB2;
+                        
+                    case 'filename-asc':
+                        return a.filename.localeCompare(b.filename);
+                        
+                    case 'filename-desc':
+                        return b.filename.localeCompare(a.filename);
+                        
+                    default:
+                        return 0;
+                }
+            });
+            
+            renderBatchResults();
+        }
+        
+        function exportToCSV() {
+            if (!allBatchResults || allBatchResults.length === 0) {
+                alert('No results to export');
+                return;
+            }
+            
+            // CSV Headers
+            let csv = 'Filename,Prediction,Confidence,AI Generated,File Size,Resolution\n';
+            
+            // CSV Rows
+            allBatchResults.forEach(result => {
+                if (result.error) {
+                    csv += `"${result.filename}","ERROR","${result.error}","","",""\n`;
+                } else {
+                    const filename = `"${result.filename.replace(/"/g, '""')}"`;
+                    const prediction = `"${result.prediction}"`;
+                    const confidence = result.confidence !== null ? `${Math.round(parseFloat(result.confidence))}%` : 'Definitive';
+                    const isAI = result.is_ai_generated ? 'Yes' : 'No';
+                    const fileSize = result.quality && result.quality.file_size_mb ? `${result.quality.file_size_mb} MB` : '';
+                    const resolution = result.quality ? `${result.quality.width || ''}x${result.quality.height || ''}` : '';
+                    
+                    csv += `${filename},${prediction},"${confidence}",${isAI},"${fileSize}","${resolution}"\n`;
+                }
+            });
+            
+            // Create download
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', `batch_analysis_${new Date().toISOString().slice(0,10)}.csv`);
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        function displayBatchInsights(data) {
+            const summary = data.summary || {};
+            const total = summary.total_images || 0;
+            const aiCount = summary.ai_generated_count || 0;
+            const humanCount = summary.human_made_count || 0;
+            
+            // Calculate statistics
+            const aiPercentage = total > 0 ? ((aiCount / total) * 100).toFixed(1) : 0;
+            const humanPercentage = total > 0 ? ((humanCount / total) * 100).toFixed(1) : 0;
+            
+            // Count low confidence results
+            const lowConfidenceCount = data.results.filter(r => {
+                return r.confidence !== null && parseFloat(r.confidence) < 60;
+            }).length;
+            
+            // Count quality issues
+            const qualityIssues = data.results.filter(r => {
+                return r.quality && (r.quality.overall_rating === 'poor' || r.quality.overall_rating === 'low');
+            }).length;
+            
+            let insightsHTML = '<div style="margin-top: 2rem; display: flex; flex-direction: column; gap: 1rem;">';
+            
+            // Summary insight
+            insightsHTML += `
+                <div style="background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg) 100%); border-left: 4px solid var(--primary); border-radius: 0.75rem; padding: 1.25rem;">
+                    <div style="font-weight: 600; font-size: 1rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <span>📊</span>
+                        <span>Batch Analysis Summary</span>
+                    </div>
+                    <div style="color: var(--text-light); font-size: 0.9375rem; line-height: 1.6;">
+                        Out of ${total} images analyzed, ${aiPercentage}% were detected as AI-generated and ${humanPercentage}% as NOT AI.
+                        ${lowConfidenceCount > 0 ? `<br><br>⚠️ <strong>${lowConfidenceCount} image(s)</strong> had low confidence scores - consider reviewing these manually.` : ''}
+                        ${qualityIssues > 0 ? `<br>📸 <strong>${qualityIssues} image(s)</strong> had quality issues that may affect detection accuracy.` : ''}
+                    </div>
+                </div>
+            `;
+            
+            // Tips
+            if (lowConfidenceCount > 0 || qualityIssues > 0) {
+                insightsHTML += `
+                    <div style="background: var(--bg-secondary); border-left: 4px solid #f59e0b; border-radius: 0.75rem; padding: 1.25rem;">
+                        <div style="font-weight: 600; font-size: 1rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                            <span>💡</span>
+                            <span>Recommendations</span>
+                        </div>
+                        <div style="color: var(--text-light); font-size: 0.9375rem; line-height: 1.6;">
+                            <ul style="margin: 0; padding-left: 1.5rem;">
+                                ${lowConfidenceCount > 0 ? '<li>Review images with low confidence scores individually</li>' : ''}
+                                ${qualityIssues > 0 ? '<li>Consider re-uploading poor quality images in higher resolution</li>' : ''}
+                                <li>Click on any card to see detailed analysis including metadata and quality metrics</li>
+                                <li>Use the "Export PDF" button to save a comprehensive report</li>
+                            </ul>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            insightsHTML += '</div>';
+            
+            // Insert after results grid
+            const resultsGrid = document.getElementById('results-grid');
+            let insightsContainer = document.getElementById('batch-insights');
+            if (!insightsContainer) {
+                insightsContainer = document.createElement('div');
+                insightsContainer.id = 'batch-insights';
+                resultsGrid.parentNode.appendChild(insightsContainer);
+            }
+            insightsContainer.innerHTML = insightsHTML;
+        }
+        
+        function showDetailModal(index) {
+            const result = filteredResults[index];
+            if (!result) return;
+            
+            const modal = document.getElementById('detail-modal');
+            const modalTitle = document.getElementById('modal-filename');
+            const modalBody = document.getElementById('modal-body-content');
+            
+            modalTitle.textContent = result.filename;
+            
+            const isAI = result.is_ai_generated;
+            const confidenceNum = result.confidence !== null ? parseFloat(result.confidence) : null;
+            const imagePath = result.original_image || result.file_path;
+            const heatmapPath = result.heatmap_image || result.heatmap_path;
+            
+            let bodyHTML = '';
+            
+            // Images Section
+            bodyHTML += '<div class="detail-section">';
+            bodyHTML += '<div class="detail-section-title">Images</div>';
+            bodyHTML += '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">';
+            
+            if (imagePath) {
+                bodyHTML += `
+                    <div onclick="showImageModal('/${imagePath}')" style="cursor: pointer;">
+                        <img src="/${imagePath}" alt="Original" style="width: 100%; border-radius: 4px; border: 1px solid var(--border);">
+                        <div style="margin-top: 0.5rem; text-align: center; font-size: 0.875rem; color: var(--text-light);">Original Image</div>
+                    </div>
+                `;
+            }
+            
+            if (heatmapPath && result.heatmap_available) {
+                bodyHTML += `
+                    <div onclick="showImageModal('/${heatmapPath}')" style="cursor: pointer;">
+                        <img src="/${heatmapPath}" alt="Heatmap" style="width: 100%; border-radius: 4px; border: 1px solid var(--border);">
+                        <div style="margin-top: 0.5rem; text-align: center; font-size: 0.875rem; color: var(--text-light);">Detection Heatmap</div>
+                    </div>
+                `;
+            }
+            
+            bodyHTML += '</div></div>';
+            
+            // Prediction Section
+            bodyHTML += '<div class="detail-section">';
+            bodyHTML += '<div class="detail-section-title">Prediction</div>';
+            bodyHTML += '<div class="detail-row"><span class="detail-label">Result</span><span class="detail-value"><span class="result-badge ' + (isAI ? 'ai' : 'human') + '" style="padding: 0.25rem 0.75rem; border-radius: 6px; font-size: 0.875rem;">' + result.prediction + '</span></span></div>';
+            
+            if (confidenceNum !== null) {
+                let confidenceColor = confidenceNum >= 80 ? '#059669' : confidenceNum >= 50 ? '#f59e0b' : '#dc2626';
+                bodyHTML += `
+                    <div class="detail-row">
+                        <span class="detail-label">Confidence Score</span>
+                        <span class="detail-value" style="font-weight: 700; color: ${confidenceColor};">${confidenceNum}%</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Confidence Level</span>
+                        <span class="detail-value">${result.confidence_level || 'N/A'}</span>
+                    </div>
+                `;
+            } else {
+                bodyHTML += '<div class="detail-row"><span class="detail-label">Confidence</span><span class="detail-value" style="color: #059669; font-weight: 600;">Definitive (Metadata)</span></div>';
+            }
+            
+            bodyHTML += '<div class="detail-row"><span class="detail-label">Detection Method</span><span class="detail-value">' + formatValue(result.detection_method) + '</span></div>';
+            bodyHTML += '</div>';
+            
+            // Metadata Section
+            if (result.metadata) {
+                bodyHTML += '<div class="detail-section">';
+                bodyHTML += '<div class="detail-section-title">Metadata Analysis</div>';
+                
+                const metadata = result.metadata;
+                
+                // Has EXIF
+                if (metadata.has_exif !== undefined) {
+                    bodyHTML += `<div class="detail-row"><span class="detail-label">Has EXIF Data</span><span class="detail-value">${metadata.has_exif ? 'Yes' : 'No'}</span></div>`;
+                }
+                
+                // Camera Info
+                if (metadata.camera_info && Object.keys(metadata.camera_info).length > 0) {
+                    bodyHTML += `<div class="detail-row"><span class="detail-label">Camera Info</span><span class="detail-value">${formatValue(metadata.camera_info)}</span></div>`;
+                }
+                
+                // Software
+                if (metadata.software) {
+                    bodyHTML += `<div class="detail-row"><span class="detail-label">Software</span><span class="detail-value">${metadata.software}</span></div>`;
+                }
+                
+                // Creation Date
+                if (metadata.creation_date) {
+                    bodyHTML += `<div class="detail-row"><span class="detail-label">Creation Date</span><span class="detail-value">${metadata.creation_date}</span></div>`;
+                }
+                
+                // AI Indicators
+                if (metadata.ai_indicators && Array.isArray(metadata.ai_indicators) && metadata.ai_indicators.length > 0) {
+                    bodyHTML += `<div class="detail-row"><span class="detail-label">AI Indicators</span><span class="detail-value" style="color: #dc2626;">${metadata.ai_indicators.join(', ')}</span></div>`;
+                }
+                
+                bodyHTML += '</div>';
+            }
+            
+            // Quality Indicator Section
+            if (result.quality) {
+                bodyHTML += generateQualityHTML(result.quality);
+            }
+            
+            modalBody.innerHTML = bodyHTML;
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function generateQualityHTML(quality) {
+            if (!quality || quality.overall_rating === 'unknown') {
+                return '';
+            }
+
+            let html = '<div class="detail-section">';
+            html += '<div class="detail-section-title">Image Quality Assessment</div>';
+            html += '<div class="quality-indicator" style="margin-top: 1rem; border: none; padding: 1.25rem; background: var(--bg-secondary); border-radius: 0.75rem;">';
+            
+            html += `
+                <div class="quality-header" style="margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border);">
+                    <span class="quality-icon" style="font-size: 2rem;">${quality.quality_icon || '📊'}</span>
+                    <div style="flex: 1; margin-left: 1rem;">
+                        <div class="quality-rating">
+                            <span class="quality-badge ${quality.overall_rating}" style="font-size: 0.875rem; padding: 0.375rem 1rem;">${quality.overall_text}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="quality-metrics" style="gap: 1.5rem; margin-bottom: 1.5rem;">
+                    <div class="quality-metric" style="padding: 0.75rem; background: var(--bg); border-radius: 0.5rem;">
+                        <span class="metric-label" style="margin-bottom: 0.5rem;">Resolution</span>
+                        <span class="metric-value" style="font-size: 1.125rem; margin-bottom: 0.5rem;">${quality.width} × ${quality.height}</span>
+                        <span class="quality-badge ${quality.resolution_rating}" style="margin-top: 0.5rem;">${quality.resolution_text}</span>
+                    </div>
+                    <div class="quality-metric" style="padding: 0.75rem; background: var(--bg); border-radius: 0.5rem;">
+                        <span class="metric-label" style="margin-bottom: 0.5rem;">Megapixels</span>
+                        <span class="metric-value" style="font-size: 1.125rem;">${quality.megapixels} MP</span>
+                    </div>
+                    <div class="quality-metric" style="padding: 0.75rem; background: var(--bg); border-radius: 0.5rem;">
+                        <span class="metric-label" style="margin-bottom: 0.5rem;">File Size</span>
+                        <span class="metric-value" style="font-size: 1.125rem;">${quality.file_size_mb} MB</span>
+                    </div>
+                    <div class="quality-metric" style="padding: 0.75rem; background: var(--bg); border-radius: 0.5rem;">
+                        <span class="metric-label" style="margin-bottom: 0.5rem;">Compression</span>
+                        <span class="metric-value" style="font-size: 1.125rem; margin-bottom: 0.5rem;">${quality.format || 'Unknown'}</span>
+                        <span class="quality-badge ${quality.compression_rating}" style="margin-top: 0.5rem;">${quality.compression_text}</span>
+                    </div>
+                </div>
+            `;
+
+            if (quality.warnings && quality.warnings.length > 0) {
+                html += '<div class="quality-warnings" style="margin-top: 1rem;">';
+                quality.warnings.forEach(warning => {
+                    html += `
+                        <div class="quality-warning" style="padding: 1rem; margin-bottom: 0.75rem;">
+                            <span class="quality-warning-icon" style="font-size: 1.125rem; margin-top: 0;">⚠️</span>
+                            <span style="line-height: 1.6;">${warning}</span>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+            }
+
+            html += '</div></div>';
+            return html;
+        }
+        
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+        
+        function showImageModal(imageSrc) {
+            const modal = document.getElementById('image-modal');
+            const img = document.getElementById('modal-image');
+            img.src = imageSrc;
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            
+            // Add click handler to modal overlay
+            modal.onclick = function(e) {
+                if (e.target === modal) {
+                    closeImageModal();
+                }
+            };
+        }
+        
+        function closeImageModal() {
+            const modal = document.getElementById('image-modal');
+            modal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+        
+        function formatValue(value) {
+            if (value === null || value === undefined || value === 'N/A' || value === '') {
+                return 'Not Found';
+            }
+            if (value === true) return 'Yes';
+            if (value === false) return 'No';
+            
+            // Handle objects (like camera_info)
+            if (typeof value === 'object' && value !== null) {
+                if (Array.isArray(value)) {
+                    return value.length > 0 ? value.join(', ') : 'Not Found';
+                }
+                // Format object as "Make: Canon, Model: EOS 5D"
+                const entries = Object.entries(value);
+                if (entries.length === 0) return 'Not Found';
+                return entries.map(([k, v]) => `${k}: ${v}`).join(', ');
+            }
+            
+            // Format detection method
+            if (value === 'metadata') return 'Metadata Analysis';
+            if (value === 'neural_network') return 'Neural Network';
+            
+            return value;
+        }
+        
+        function showExifModal(index) {
+            const result = batchResultsData.results[index];
+            if (!result || !result.metadata) return;
+            
+            const metadata = result.metadata;
+            let modalContent = '<div style="max-height: 400px; overflow-y: auto;">';
+            
+            if (metadata.camera_info && Object.keys(metadata.camera_info).length > 0) {
+                modalContent += '<h3 style="margin-top: 0;">Camera Information</h3>';
+                Object.entries(metadata.camera_info).forEach(([key, value]) => {
+                    modalContent += `<p><strong>${key}:</strong> ${value}</p>`;
+                });
+            }
+            
+            if (metadata.software) {
+                modalContent += `<h3>Software</h3><p>${metadata.software}</p>`;
+            }
+            
+            if (metadata.creation_date) {
+                modalContent += `<h3>Creation Date</h3><p>${metadata.creation_date}</p>`;
+            }
+            
+            if (metadata.ai_indicators && metadata.ai_indicators.length > 0) {
+                modalContent += '<h3>AI Indicators Found</h3>';
+                metadata.ai_indicators.forEach(indicator => {
+                    modalContent += `<p>• ${indicator}</p>`;
+                });
+            }
+            
+            modalContent += '</div>';
+            
+            // Simple modal using alert for now (you can make this fancier)
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 9999;';
+            modal.innerHTML = `
+                <div style="background: white; padding: 2rem; border-radius: 8px; max-width: 600px; width: 90%;">
+                    <h2 style="margin-top: 0;">EXIF Metadata - ${result.filename}</h2>
+                    ${modalContent}
+                    <button onclick="this.parentElement.parentElement.remove()" style="margin-top: 1rem; padding: 0.5rem 1rem; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer;">Close</button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('active');
+            setTimeout(() => errorMessage.classList.remove('active'), 5000);
+        }
+
+        function showSuccess(message) {
+            successMessage.textContent = message;
+            successMessage.classList.add('active');
+            setTimeout(() => successMessage.classList.remove('active'), 5000);
+        }
+
+        function hideMessages() {
+            errorMessage.classList.remove('active');
+            successMessage.classList.remove('active');
+        }
+
+        function exportBatchToPDF() {
+            if (!batchResultsData || !batchResultsData.results || batchResultsData.results.length === 0) {
+                alert('No batch results available to export');
+                return;
+            }
+
+            const exportBtn = document.getElementById('export-batch-pdf-btn');
+            const originalText = exportBtn.innerHTML;
+            exportBtn.disabled = true;
+            exportBtn.innerHTML = '⏳ Generating PDF...';
+
+            // For batch, we'll export summary info
+            // You could modify the backend to handle batch exports differently
+            const summaryData = {
+                prediction: `Batch Analysis (${batchResultsData.summary.total_images} images)`,
+                confidence: batchResultsData.summary.average_confidence,
+                original_image: null,
+                heatmap_image: null,
+                heatmap_available: false,
+                detection_method: 'batch',
+                metadata: {
+                    total_images: batchResultsData.summary.total_images,
+                    ai_generated_count: batchResultsData.summary.ai_generated_count,
+                    human_made_count: batchResultsData.summary.human_made_count,
+                    ai_percentage: batchResultsData.summary.ai_percentage,
+                    human_percentage: batchResultsData.summary.human_percentage,
+                    metadata_detections: batchResultsData.summary.metadata_detections,
+                    ml_detections: batchResultsData.summary.ml_detections
+                },
+                batch_results: batchResultsData.results.map(r => ({
+                    filename: r.filename,
+                    prediction: r.prediction,
+                    confidence: r.confidence,
+                    error: r.error
+                }))
+            };
+
+            fetch('/export_pdf', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(summaryData)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to generate PDF');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Batch_Analysis_Report_${new Date().getTime()}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                exportBtn.disabled = false;
+                exportBtn.innerHTML = originalText;
+            })
+            .catch(error => {
+                console.error('Error exporting PDF:', error);
+                alert('Failed to generate PDF. Please try again.');
+                exportBtn.disabled = false;
+                exportBtn.innerHTML = originalText;
+            });
+        }
+    </script>
+
+    <!-- Drag & Drop Overlay -->
+    <div id="drag-overlay" class="drag-overlay">
+        <div class="drag-overlay-content">
+            <div class="drag-overlay-icon">📁</div>
+            <div class="drag-overlay-text">Drop your images here</div>
+            <div class="drag-overlay-subtext">Release to upload (max 5 files)</div>
+        </div>
+    </div>
+    
+    <!-- Detail Modal -->
+    <div id="detail-modal" class="modal-overlay" onclick="if(event.target === this) closeDetailModal()">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-filename">Image Details</h2>
+                <button class="modal-close" onclick="closeDetailModal()">×</button>
+            </div>
+            <div class="modal-body" id="modal-body-content">
+                <!-- Content populated dynamically -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Image Viewer Modal -->
+    <div id="image-modal" class="modal-overlay image-modal">
+        <div class="modal-content" style="position: relative;">
+            <button class="modal-close" onclick="closeImageModal()" style="position: absolute; top: 1rem; right: 1rem; z-index: 10; background: rgba(0,0,0,0.5); color: white; width: 40px; height: 40px; font-size: 2rem;">×</button>
+            <img id="modal-image" src="" alt="Full size image">
+        </div>
+    </div>
+</body>
+</html>
