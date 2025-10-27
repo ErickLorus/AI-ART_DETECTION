@@ -1,4 +1,4 @@
-# 🎨 AI Art Detection System
+# AI Art Detection System
 
 A sophisticated web-based application that uses deep learning to detect whether images are AI-generated or created by humans. Built with Flask and TensorFlow, featuring an intuitive interface and comprehensive analysis tools.
 
@@ -7,28 +7,28 @@ A sophisticated web-based application that uses deep learning to detect whether 
 ![Flask](https://img.shields.io/badge/Flask-3.0-green.svg)
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-## ✨ Features
+## Features
 
-### 🔍 **Single Image Analysis**
+### **Single Image Analysis**
 - Upload and analyze individual images
 - Real-time confidence scoring
 - Grad-CAM heatmap visualization
 - EXIF metadata analysis for definitive detection
 - Image quality assessment
 
-### 📁 **Batch Processing**
+### **Batch Processing**
 - Analyze up to 5 images simultaneously
 - Filter and sort results (AI/NOT AI, confidence levels)
 - Export results to CSV
 - Batch statistics dashboard
 
-### 📊 **Advanced Analytics**
+### **Advanced Analytics**
 - **Heatmap Visualization**: See which parts of the image triggered AI detection
 - **Metadata Detection**: Automatic camera EXIF data analysis
 - **Quality Assessment**: Resolution, compression, and format analysis
 - **Confidence Breakdown**: Detailed prediction explanations
 
-### 📄 **Export & Reporting**
+### **Export & Reporting**
 - Generate professional PDF reports
 - CSV export for batch results
 - Analysis history with search and filtering
@@ -79,7 +79,7 @@ A sophisticated web-based application that uses deep learning to detect whether 
    http://127.0.0.1:5000
    ```
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 AI-ART_DETECTION/
@@ -99,7 +99,7 @@ AI-ART_DETECTION/
     └── batch_minimal.html     # Batch processing
 ```
 
-## 🎯 How It Works
+## How It Works
 
 ### Detection Methods
 
@@ -136,7 +136,7 @@ AI-ART_DETECTION/
 4. Filter/sort results
 5. Export to CSV or PDF
 
-## 🔧 Configuration
+## Configuration
 
 ### File Size Limits
 - Single upload: 10MB
@@ -150,7 +150,7 @@ app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
 MAX_BATCH_SIZE = 5
 ```
 
-## 🌙 Features Highlight
+## Features Highlight
 
 - **Dark Mode**: Automatic theme switching
 - **Responsive Design**: Works on desktop and mobile
@@ -158,14 +158,14 @@ MAX_BATCH_SIZE = 5
 - **Quality Indicators**: Warns about low-quality images
 - **Interactive UI**: Click-to-zoom images, expandable sections
 
-## ⚠️ Important Notes
+## Important Notes
 
 - **Best for**: Digital artwork and illustrations
 - **Limited accuracy on**: Photographs, portraits, heavily edited images
 - **Model size**: ~107MB (not included in some deployments)
 - **Local storage**: History saved in browser localStorage
 
-## 🛠️ Technologies Used
+## Technologies Used
 
 - **Backend**: Flask (Python)
 - **ML Framework**: TensorFlow 2.19
@@ -174,16 +174,16 @@ MAX_BATCH_SIZE = 5
 - **PDF Generation**: ReportLab
 - **Frontend**: Vanilla JavaScript, CSS3, HTML5
 
-## 📝 License
+## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
 
-## 👤 Author
+## Author
 
 **Erick Lorus**
 - GitHub: [@ErickLorus](https://github.com/ErickLorus)
 
-## 🤝 Contributing
+## Contributing
 
 Contributions, issues, and feature requests are welcome!
 
@@ -193,13 +193,13 @@ Contributions, issues, and feature requests are welcome!
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
-## 📞 Support
+## Support
 
 If you encounter any issues or have questions:
 1. Check existing [Issues](https://github.com/ErickLorus/AI-ART_DETECTION/issues)
 2. Create a new issue with details
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - EfficientNet architecture by Google Research
 - Grad-CAM visualization technique
@@ -207,4 +207,4 @@ If you encounter any issues or have questions:
 
 ---
 
-**⚡ Note**: This is a research/educational project. Results should be interpreted as indicators rather than absolute truth. Always verify with multiple methods when accuracy is critical.
+** Note**: This is a research/educational project. Results should be interpreted as indicators rather than absolute truth. Always verify with multiple methods when accuracy is critical.
